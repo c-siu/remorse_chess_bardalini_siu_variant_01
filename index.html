@@ -17,6 +17,8 @@
           Additional rules in this variant:</p>
         <ol>
           <li>Capturing berserkers is a just capture and does not inflict guilt.</li>
+          <li>A piece may capture a friendly bloodlust piece (e.g. to avoid or force stalemate or checkmate)
+            and this does not affect the capturing piece's mental state as well.</li>
           <li>Additional moves of berserkers or bloodlusters are forced, which could result in stalemate
             (e.g. if no moves are legal other than a capture by a bloodluster that would inevitably lead to
             checking your own king) or self-checkmate (e.g. if no moves are legal other than a bloodluster
@@ -27,6 +29,7 @@
         </ol>
         <p>As a consequence of a (non-additional) rule, it is illegal to make a move that would put your king
           in check after the mental state and allegiance updates are complete before the opponent makes a move.</p>
+        <p>Scroll down for a <a href="#legend">legend of mental state icons</a>.</p>
       </div>
     </div>
     <div class="video">
@@ -136,7 +139,7 @@
         <ol id="log" class="log"></ol>
       </div>
 
-      <details class="card legend" open>
+      <details id="legend" class="card legend" open>
         <summary>Markers and rules in brief</summary>
         <ul>
           <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="0.1 9" stroke-linecap="round" stroke-width="8"/></svg></span> Knight's free capture, dotted circle (black for Black): its first capture rolls no die. Mercy captures and taking a berserk or bloodlust piece do not use it up; taking a bishop still devastates. The circle goes once it is used.</li>
