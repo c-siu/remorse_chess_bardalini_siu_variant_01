@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remorse Chess</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Remorse Chess</h1>
+    <p class="sub">Every first capture rolls a die and changes the capturer for good.</p>
+  </header>
+
+  <main>
+    <section class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="Chess board"></div>
+      <div id="replay" class="replay" hidden>
+        <div class="row">
+          <button id="rp-first" title="Start (Home)">⏮</button>
+          <button id="rp-prev" title="Back one move (←)">◀</button>
+          <span id="rp-pos" class="rp-pos"></span>
+          <button id="rp-next" title="Forward one move (→)">▶</button>
+          <button id="rp-last" title="End (End)">⏭</button>
+          <button id="rp-playon" title="Carry on from the position shown; the later moves are dropped">Play on from here</button>
+        </div>
+        <div id="rp-move" class="rp-move"></div>
+      </div>
+      <div id="promo" class="promo" hidden>
+        <p>Promote to</p>
+        <div class="promo-buttons"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card status">
+        <div id="status" class="status-line"></div>
+        <div id="substatus" class="substatus"></div>
+        <div id="game-info" class="game-info"></div>
+      </div>
+
+      <div class="card">
+        <h2>Pieces</h2>
+        <table id="counts" class="counts"></table>
+      </div>
+
+      <div class="card dice-card">
+        <div id="die" class="die" aria-hidden="true"></div>
+        <div id="dice-text" class="dice-text">No die rolled yet.</div>
+      </div>
+
+      <div class="card">
+        <h2>Selected piece</h2>
+        <div id="piece-info" class="piece-info">Click a piece to see its state.</div>
+      </div>
+
+      <div id="online" class="card online" hidden>
+        <h2>Online game</h2>
+        <p id="net-role" class="hint"></p>
+        <div id="net-link-row" class="row">
+          <input id="net-link" type="text" readonly aria-label="Link for your friend">
+          <button id="net-copy">Copy link</button>
+        </div>
+        <p id="net-status" class="net-status"></p>
+        <div class="row"><button id="net-leave">Leave online game</button></div>
+      </div>
+
+      <div class="card controls">
+        <div class="row">
+          <button id="undo">Undo</button>
+          <button id="flip">Flip board</button>
+          <button id="copy-moves" title="Copy the move list, with die rolls; paste it into New game to replay or continue it">Copy moves</button>
+        </div>
+        <div id="strength-row" class="row">
+          <label>Computer
+            <select id="strength">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="strong">Strong</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <details id="newgame" class="card newgame">
+        <summary>New game…</summary>
+        <p class="hint">All games use super-preaching. "A friend online" gives you a link to send; whoever opens it plays the other side.</p>
+        <div class="row">
+          <label>Opponent
+            <select id="opponent">
+              <option value="computer" selected>The computer</option>
+              <option value="online">A friend online</option>
+              <option value="local">Both sides on this computer</option>
+            </select>
+          </label>
+          <label>Play as
+            <select id="side">
+              <option value="w" selected>White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+        </div>
+        <label class="block" for="opening">Opening moves (optional)</label>
+        <textarea id="opening" rows="4" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 — or long form d2–d4, or a pasted game log. A capture's die roll can be given in braces, exd5{4}; otherwise it is rolled."></textarea>
+        <p id="opening-error" class="error" hidden></p>
+        <div class="row"><button id="start" class="primary">Start game</button></div>
+      </details>
+
+      <div class="card">
+        <h2>Game log</h2>
+        <ol id="log" class="log"></ol>
+      </div>
+
+      <details class="card legend" open>
+        <summary>Markers and rules in brief</summary>
+        <ul>
+          <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="0.1 9" stroke-linecap="round" stroke-width="8"/></svg></span> Knight's free capture, dotted circle (black for Black): its first capture rolls no die. Mercy captures and taking a berserk or bloodlust piece do not use it up; taking a bishop still devastates. The circle goes once it is used.</li>
+          <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/></svg></span> Unaffected, solid circle in the piece's colour (black for Black): plays normally.</li>
+          <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Guilt-ridden: moves and blocks, cannot capture or check.</li>
+          <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Devastated: cannot move. Its side must bring a bishop or king next to it in time, or it deserts; the circles grow as time runs out: 1 circle with 3 moves left, 2 with 2, 3 with 1.</li>
+          <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/><circle cx="50" cy="50" r="39.5" stroke-dasharray="7 5"/></svg></span> Berserk: a capture earns a compulsory extra move. One circle, plus one per capture since turning berserk; after 3 more captures it turns bloodlust. Capturing it costs no qualm (no roll, no relapse).</li>
+          <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Bloodlust: moves only by capturing, friend or foe. Anyone able to capture, friend or foe, may take it with no qualm.</li>
+          <li><span class="swatch"><svg class="corner m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="rgba(255,255,255,0.55)" stroke-dasharray="24 14"/></svg></span> Corner badge: absolved. Plays normally; its next ordinary capture makes it guilt-ridden again (dashed ring) or devastated again (grey disc).</li>
+          <li><span class="swatch"><svg class="marker m-grey pending" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Pulsing circles: absolution under way; takes effect after its side's next move.</li>
+        </ul>
+        <p>First capture: roll 1 devastated, 2–3 guilt-ridden, 4–5 unaffected, 6 berserk.
+          Bishops cannot capture, and capturing one devastates the capturer (kings and berserk pieces excepted).
+          A guilt-ridden or devastated piece next to a friendly bishop or king is absolved.
+          Super-preaching: an enemy bishop next to a piece with no friendly bishop or king beside it preaches to it. At the end of each of its side's turns it drops one rung (unaffected, guilt-ridden, devastated, converted) until a friendly bishop or king restores it. A converted piece changes colour and joins the other side, keeping its aggressiveness; a devastated piece that is not preached to still deserts after 3 turns.
+          A berserk piece that captures and then checks the king wins. Full rules: RULES.md.</p>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="credit">
+    Remorse Chess was invented by Bardelo Bardalini: see his video
+    <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo">“Remorse Chess: Official Rules”</a>
+    (YouTube, <a href="https://www.youtube.com/@bardelo_bardalini">@bardelo_bardalini</a>, 22 November 2026).
+    This app plays the Siu variant 01 of his rules, with super-preaching.
+  </footer>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="notation.js"></script>
+  <script src="net.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
