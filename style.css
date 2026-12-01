@@ -42,6 +42,9 @@ header {
 h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.01em; }
 .tagline { margin: 2px 0 0; font-size: 1.1rem; font-style: italic; }
 .sub { margin: 8px 0 0; color: var(--muted); max-width: 60ch; font-size: 0.92rem; }
+.sub p { margin: 0; }
+.sub ol { margin: 4px 0 6px; padding-left: 1.4em; }
+.sub li + li { margin-top: 2px; }
 .sub a { color: var(--accent); }
 .video { flex: 0 0 360px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); background: #000; }
 .video iframe { display: block; width: 100%; height: 100%; border: 0; }
