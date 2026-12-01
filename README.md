@@ -33,7 +33,8 @@ game or "Play on from here"; the guest then gets the other side of it. On some s
 - The die panel shows the latest roll; the game log lists every move and what it caused.
 - "New game…" starts a game. Every game uses super-preaching (RULES.md §2b), where preached
   pieces end up changing sides. Choose:
-  - the opponent: the computer, a friend online, or both sides on this computer;
+  - the opponent: the computer, a friend online, or both sides on this computer (the board turns
+    at every turn, so the side to move is at the bottom);
   - your side;
   - optionally, opening moves for the game to start from: standard notation (`1. e4 e5 2. Nf3`),
     long notation (`d2–d4`), or a game log pasted as it is. A capture's die roll can be given in

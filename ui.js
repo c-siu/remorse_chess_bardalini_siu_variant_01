@@ -51,6 +51,7 @@
     $('piece-info').textContent = 'Click a piece to see its state.';
     st = steps.length ? steps[0].before : E.newGame({ variant: VARIANT });
     for (const step of steps) record(step.before, step.move, step.roll ? { roll: step.roll } : {});
+    if (mode === 'local') flipped = st.turn === 'b';
     render();
     maybeComputer();
     if (mode === 'online' && !opts.remote) Online.gameChanged();
@@ -329,7 +330,7 @@
     const keep = flipped;
     if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
     newGame({ mode, color: human, steps: timeline.slice(0, k), remote: !tell });
-    flipped = keep;
+    if (mode !== 'local') flipped = keep; // both sides here: the side to move sits at the bottom
     render();
   }
 
@@ -376,6 +377,8 @@
   // remote: the move came from the other browser (online), so it is not sent back.
   function play(m, opts, remote) {
     record(st, m, opts);
+    // Both sides on this computer: turn the board at each new turn (an extra move is the same turn).
+    if (mode === 'local') flipped = st.turn === 'b';
     if (mode === 'online' && !remote) Online.sendMove(timeline.length - 1);
     selected = st.extra && mayMove(st.turn) ? st.extra.sq : -1;
     if (selected >= 0) $('piece-info').textContent = E.describePiece(st, selected);
