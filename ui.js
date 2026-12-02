@@ -287,7 +287,13 @@
       ol.appendChild(li);
     }
     const cur = ol.querySelector('.current');
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+    if (cur) {
+      // Scroll only the log box to show the current turn, never the page (that would pull the
+      // board out of view while stepping through a replay).
+      const r = cur.getBoundingClientRect(), o = ol.getBoundingClientRect();
+      if (r.top < o.top) ol.scrollTop -= o.top - r.top;
+      else if (r.bottom > o.bottom) ol.scrollTop += r.bottom - o.bottom;
+    }
     else if (view < 0) ol.scrollTop = ol.scrollHeight;
   }
 
