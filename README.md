@@ -70,7 +70,8 @@ The engine follows RULES.md. Where the rules are silent, it does this:
    extra move it would have earned.
 3. **Mercy capture** means capturing a piece that is devastated and not yet absolved,
    including one whose absolution is under way.
-4. **Draws** besides stalemate: the fifty-move rule (counted in turns), threefold repetition
+4. **Draws** besides stalemate: the fifty-move rule (counted in turns; a capture, a pawn move, a
+   conversion or a desertion resets the count), threefold repetition
    (aggressiveness and mental states included), and a board with only kings and bishops (nobody can give check).
 5. **Turn counting.** A berserk piece's extra move belongs to the same turn, so it does not
    advance desertion, preaching or absolution clocks.

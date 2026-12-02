@@ -70,7 +70,7 @@
       castling: { wK: true, wQ: true, bK: true, bQ: true },
       ep: -1,             // en passant target square, valid for the first move of a turn
       extra: null,        // {sq, kind: 'berserk'|'bloodlust'} while an extra move is owed
-      halfmove: 0,        // turns since the last capture or pawn move
+      halfmove: 0,        // turns since the last capture, pawn move, conversion or desertion
       irreversible: false,
       result: null,       // {winner: 'w'|'b'|null, reason, text}
       hist: null,         // linked list of position keys, for repetition
@@ -641,6 +641,7 @@
       const r = preachStep(st, b[s], s);
       if (r === 'desert') b[s] = null;
       else if (r === 'convert') b[s] = convertedPiece(b[s]);
+      if (r) st.irreversible = true; // a conversion or desertion resets the fifty-move count
     }
     // 1. absolutions that started before this turn complete at the end of the owner's turn
     for (let s = 0; s < 64; s++) {
@@ -673,6 +674,7 @@
       const p = b[s];
       if (p && p.state === 'devastated' && !p.absolved && !isPending(p) && t - p.devTurn >= 2 * DESERT_TURNS + 1) {
         b[s] = null;
+        st.irreversible = true;
         ev.push({ type: 'deserted', sq: s, text: `${pieceLabel(p, s)} was not absolved in time and deserts.` });
       }
     }
@@ -702,7 +704,7 @@
       return;
     }
     if (st.halfmove >= 100) {
-      finish(st, null, 'fifty', 'Fifty turns each without a capture or pawn move: draw.');
+      finish(st, null, 'fifty', 'Fifty turns each without a capture, pawn move, conversion or desertion: draw.');
       return;
     }
     if (st.track) {
