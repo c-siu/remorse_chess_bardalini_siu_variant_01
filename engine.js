@@ -635,12 +635,12 @@
   function endTurn(st) {
     const b = st.board, t = st.turnNo, c = st.turn, ev = st.events;
     // 0. preaching: the mover's pieces still preached to after its move go one rung down
-    const preached = [];
+    const preached = [], converted = [];
     for (let s = 0; s < 64; s++) if (b[s] && b[s].color === c && !isPending(b[s]) && isPreached(b, s, st.variant)) preached.push(s);
     for (const s of preached) {
       const r = preachStep(st, b[s], s);
       if (r === 'desert') b[s] = null;
-      else if (r === 'convert') b[s] = convertedPiece(b[s]);
+      else if (r === 'convert') { converted.push({ s, label: pieceLabel(b[s], s) }); b[s] = convertedPiece(b[s]); }
       if (r) st.irreversible = true; // a conversion or desertion resets the fifty-move count
     }
     // 1. absolutions that started before this turn complete at the end of the owner's turn
@@ -677,6 +677,18 @@
         st.irreversible = true;
         ev.push({ type: 'deserted', sq: s, text: `${pieceLabel(p, s)} was not absolved in time and deserts.` });
       }
+    }
+    // 3b. once every state and allegiance is updated, the mover's own king must not be in check.
+    // A move that certainly does this is illegal (leavesKingInCheck); this catches the case a die
+    // roll decides, e.g. a fresh piece capturing next to an enemy bishop, rolling devastated and
+    // converting at once. The mover loses.
+    const myKing = kingSquare(b, c);
+    if (myKing >= 0 && attacked(myKing, other(c), b)) {
+      const by = converted.find((x) => pieceAttacks(b, x.s, myKing));
+      const why = by ? `${by.label} converted to ${COLOR_NAMES[other(c)]} and now checks ${COLOR_NAMES[c]}'s king`
+        : `After the conversions, ${COLOR_NAMES[c]}'s king is in check`;
+      finish(st, other(c), 'converted-check', `${why}. ${COLOR_NAMES[other(c)]} wins.`);
+      return;
     }
     // 4. hand over the turn
     st.halfmove = st.irreversible ? 0 : st.halfmove + 1;

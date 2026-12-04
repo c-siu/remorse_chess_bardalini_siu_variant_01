@@ -140,8 +140,15 @@ Added by the user on 2026-11-25. As preaching (§2a), with these changes:
   as for any absolved piece. Preaching it had suffered is wiped.
 - A converted pawn has no double step, even on its new side's second rank: a pawn may
   double-step only on its first move of the game, and moves made before converting count.
-- A move may not leave your own king exposed once your preached piece converts at the
-  end of that turn (for example, a converted rook checking your king).
+- Your own king in check after the updates (from the user, 2026-12-04). After your move,
+  the mental-state and allegiance updates that follow it can put your own king in check
+  (for example, your preached piece converts and checks your king).
+  - If the move definitely puts your own king in check this way, it is illegal.
+  - If the move comes with a die roll, and the roll's outcome together with the updates puts
+    your own king in check, you lose. For example, a fresh piece that captures next to an
+    enemy bishop and rolls devastated converts at once: in `1. d4 a5 2. a3 d5 3. Bg5 b5
+    4. b3 Nc6 5. e3 e5 6. Bd3 Qe7 7. h4 exd4{3} 8. e4 Qxe4{1}` the queen converts and checks
+    its own king, and White wins. With any other roll the game goes on.
 
 ## 3. Bishops
 
