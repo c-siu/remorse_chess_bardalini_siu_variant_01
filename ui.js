@@ -128,7 +128,7 @@
   //   devastated: 1-3 solid grey (1 with 3 moves left to save it, 3 with 1 move left)
   //   berserk: 1-3 dashed red (1 + captures since turning berserk)   bloodlust: 3 solid red
   //   knight with its free capture still unused: 1 dotted circle in its own colour
-  // Pending absolution makes the circles pulse. An absolved piece shows a small corner badge
+  // Pending absolution makes the circles rotate (solid ones get a few long gaps so the turning shows). An absolved piece shows a small corner badge
   // instead, saying what its next ordinary capture would bring back: a grey dashed ring
   // (guilt-ridden) or a grey disc (devastated).
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -181,6 +181,7 @@
       c.setAttribute('cy', 50);
       c.setAttribute('r', 46 - i * 6.5);
       if (spec.dashed) c.setAttribute('stroke-dasharray', '7 5');
+      else if (!spec.dotted && E.isPending(p)) c.setAttribute('stroke-dasharray', '40 9');
       if (spec.dotted) { c.setAttribute('stroke-dasharray', '0.1 9'); c.setAttribute('stroke-linecap', 'round'); c.setAttribute('stroke-width', 6); }
       svg.appendChild(c);
     }

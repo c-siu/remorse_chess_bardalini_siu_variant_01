@@ -114,8 +114,9 @@ main {
 .corner .disc { stroke: #fff; stroke-width: 6; }
 .corner.m-grey .disc { fill: #6f6f6f; }
 .legend .swatch .corner { width: 40%; height: 40%; top: 6%; right: 6%; }
-.marker.pending { animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.marker.pending { animation: spin 2.4s linear infinite; transform-origin: 50% 50%; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .marker.pending { animation-duration: 8s; } }
 .legend .marker {
   position: relative; display: inline-block; inset: auto; width: 26px; height: 26px;
   vertical-align: middle; margin-right: 6px; stroke-width: 6;

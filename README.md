@@ -27,7 +27,7 @@ game or "Play on from here"; the guest then gets the other side of it. On some s
 - Click a piece, then a highlighted square. Dots mark moves; rings mark captures.
 - Circles around a piece show its mental state: one solid white or black, the piece's own colour (unaffected), one dashed grey
   (guilt-ridden), 1–3 grey (devastated: more circles as time to save it runs out), 1–3 dashed red (berserk),
-  three red (bloodlust). A dotted white or black circle around a knight means its free first capture (no die roll) is still unused. Pulsing circles mean absolution is under way. An absolved piece has a small corner
+  three red (bloodlust). A dotted white or black circle around a knight means its free first capture (no die roll) is still unused. Rotating circles mean absolution is under way. An absolved piece has a small corner
   badge instead: a dashed grey ring (its next ordinary capture makes it guilt-ridden again) or
   a grey disc (devastated again). The legend beside the board explains them.
 - The die panel shows the latest roll; the game log lists every move and what it caused.
