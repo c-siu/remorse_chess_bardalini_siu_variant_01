@@ -9,7 +9,7 @@
  *  - die rolls: "{3}" right after a capture, or the game log's own "rolled 3" text
  * A capture that needs a roll and has none given rolls at random.
  * A pasted game log can therefore be used as it is: its event text is skipped.
- * A first line "Rules: Super-preaching" (or "No preaching", "Preaching") names the variant.
+ * A first line "Rules: Proselytizing" (or the old "Super-preaching", or "No preaching", "Preaching") names the variant.
  */
 (function (root) {
   'use strict';
@@ -20,9 +20,10 @@
   // and an event such as "…c6Black knight…" must not read as promotion to a bishop).
   const LONG = /\b([KQRBN]?)([a-h][1-8])\s*[-–—x×:]\s*([a-h][1-8])(?:\s*=\s*([QRBN])|([QRBN])(?![a-z]))?(?:\s*e\.?p\.?)?|\b(O-O-O|O-O|0-0-0|0-0)\b/g;
 
-  const RULES = { 'no preaching': 'none', preaching: 'standard', 'super-preaching': 'super' };
-  const RULES_LINE = /^\s*Rules:\s*(no preaching|preaching|super-preaching)\s*$/im;
-  const RULES_NAMES = { none: 'No preaching', standard: 'Preaching', super: 'Super-preaching' };
+  // "Super-preaching" was the old name of proselytizing; games copied before 2026-12-19 use it.
+  const RULES = { 'no preaching': 'none', preaching: 'standard', 'super-preaching': 'super', proselytizing: 'super' };
+  const RULES_LINE = /^\s*Rules:\s*(no preaching|preaching|super-preaching|proselytizing)\s*$/im;
+  const RULES_NAMES = { none: 'No preaching', standard: 'Preaching', super: 'Proselytizing' };
   // The variant named on a "Rules:" line, or null.
   function readRules(text) {
     const m = text.match(RULES_LINE);

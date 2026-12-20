@@ -6,84 +6,188 @@
   <title>Remorse Chess</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body id="top">
   <header>
     <div class="headline">
       <h1>Remorse Chess</h1>
       <p class="tagline">Forgive me, Bishop, for I have captured.</p>
       <div class="sub">
-        <p>Remorse Chess was invented by Bardelo Bardalini (2026). See the
-          <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo">video</a> (on the right or below) for the rules.</p>
-        <details class="std-rules">
-          <summary>Official rules for Remorse Chess</summary>
-          <ol>
-            <li>Making a capture affects the mental state of a piece, depending on its aggressiveness. A piece's
-              aggressiveness is revealed on its first capture with a die roll.</li>
-            <li>If the die shows 4 or 5, the piece is unaffected.</li>
-            <li>If the die shows 1, every capture makes it devastated, in which case it becomes immobile and
-              deserts in 3 turns.</li>
-            <li>If the die shows 2 or 3, every capture makes it guilt-ridden, in which case it refuses to capture.</li>
-            <li>A devastated or guilt-ridden piece can be absolved by an adjacent bishop (on one of the 8
-              neighbouring squares). Absolution takes one turn to take effect.</li>
-            <li>If the die shows 6, the piece goes berserk, and a capture earns it an extra, non-stackable move
-              (i.e. if the extra move is another capture, there is no second extra move). This extra move is
-              compulsory unless there is no legal move. After 3 captures since going berserk, the piece becomes
-              bloodlust. A bloodlust piece moves only if the move is a capture, possibly of a friendly piece.</li>
-            <li>Besides absolving friendly pieces, bishops can also cast shame on adjacent enemy pieces, which
-              worsens the pieces' mental state stage by stage: unaffected, guilt-ridden, devastated, converted.
-              A converted piece changes allegiance and is absolved. Shaming does not work on berserkers.</li>
-            <li>Capturing devastated (and, in this variant, berserk) pieces does not change the capturing piece's
-              mental state.</li>
-            <li>Exceptions:
+        <p>Remorse Chess was invented by
+          <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo" title="Remorse Chess: Official Rules (video)">Bardelo Bardalini</a>
+          (2026). This site plays the variant below, which departs from
+          <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo">the original Remorse Chess variant</a> in a few places.
+          Moves not covered here follow ordinary chess.</p>
+
+        <details class="rules" open>
+          <summary>Rules</summary>
+          <ol start="0">
+            <li><b>Principle.</b> In Remorse Chess, a piece has emotional reactions after it has captured another
+              piece. It may lose the ability to capture, or even to move, until its sin has been absolved by a
+              bishop. It may also go berserk and gain extra moves.</li>
+            <li><b>Temperament.</b> Before its first capture, every piece except a bishop is
+              <dfn>capture-ready</dfn>: it plays as in ordinary chess. The first capture reveals the piece's
+              <dfn>temperament</dfn> through a die roll. A piece's temperament never changes (with the sole
+              exception of sacrilege in rule&nbsp;8), so the die is rolled only once for each piece. The temperament
+              decides the piece's mental state after this capture and after each of its later captures:
               <ul>
-                <li>Knights are trained combatants and have one free capture before the die roll.</li>
-                <li>Bishops are pacifists and do not capture.</li>
-                <li>Kings are always unaffected. Kings can rally the troops and absolve adjacent pieces.</li>
-              </ul>
-            </li>
+                <li>1: The piece is <dfn>pacifist</dfn> (temperament), so it becomes <dfn>devastated</dfn> (mental state);</li>
+                <li>2 or 3: The piece is <dfn>conscientious</dfn>, so it becomes <dfn>remorseful</dfn>;</li>
+                <li>4 or 5: The piece is <dfn>stoic</dfn>, so it is still capture-ready;</li>
+                <li>6: The piece is <dfn>aggressive</dfn>, so it goes <dfn>berserk</dfn>, and later becomes bloodlust (rule&nbsp;5).</li>
+              </ul></li>
+            <li><b>Remorse.</b> A remorseful piece may move, but cannot capture. It therefore attacks no square: it
+              gives no check and pins nothing.</li>
+            <li><b>Devastation.</b> A devastated piece cannot move or capture, and attacks no square. Unless its
+              absolution begins in time (rule&nbsp;6), it <dfn>deserts</dfn> and leaves the board, after its side has
+              made three more moves, just before the fourth.</li>
+            <li><b>Berserk.</b> Every capture by a berserk or bloodlust piece, except the one that made it berserk,
+              earns it an extra move, which it must make at once if it has a legal one. If the extra move is also a
+              capture, it earns no further extra move. The extra move is part of the same turn, so it does not
+              advance the clocks of desertion (rule&nbsp;3), absolution (rule&nbsp;6) or proselytizing
+              (rule&nbsp;9). If a berserk or bloodlust piece captures and then attacks the opposing king, its side
+              wins at once, since its extra move could take the king.</li>
+            <li><b>Bloodlust.</b> After three captures since going berserk, a piece becomes <dfn>bloodlust</dfn>.
+              A bloodlust piece may move only to make a capture. Its extra move must also be a capture, if one is
+              available. It may capture friendly pieces as well as opposing ones. In return, friendly pieces can
+              capture it too (blamelessly, as in rule&nbsp;7).</li>
+            <li><b>Absolution.</b> A remorseful or devastated piece on one of the eight squares next to a friendly
+              bishop or the friendly king is <dfn>absolved</dfn>. Absolution takes effect after its side's next move,
+              and is completed even if the bishop or king leaves or is captured in the meantime. An absolved piece is
+              capture-ready, but keeps its temperament: its next capture that is not blameless (rule&nbsp;7) makes it
+              remorseful or devastated again, with no new roll.</li>
+            <li><b>Blameless capture.</b> Capturing a devastated, berserk or bloodlust piece is <dfn>blameless</dfn>:
+              no die is rolled, and the capturer's mental state does not change. A blameless capture still counts
+              towards bloodlust, and still earns a berserk or bloodlust piece its extra move.</li>
+            <li><b>Bishops.</b> As absolute pacifists, bishops never capture. Capturing a bishop is
+              <dfn>sacrilege</dfn>: the capturer becomes a pacifist, and is immediately devastated. Kings, and
+              berserk and bloodlust pieces, are exempt.</li>
+            <li><b>Proselytizing.</b> A bishop <dfn>proselytizes</dfn> every adjacent opposing piece, unless a
+              friendly bishop or the friendly king is also next to it. At the end of each of its side's turns, a
+              piece still proselytized progresses one step along the sequence: capture-ready, remorseful,
+              devastated, converted. A <dfn>converted</dfn> piece joins the opposing side at once, absolved and
+              capture-ready, but it keeps its temperament and rolls no die. A friendly bishop or the friendly king,
+              arriving next to a proselytized (but not yet converted) piece, restores the piece's earlier state
+              after one turn, as absolution does. Kings, bishops, berserk and bloodlust pieces are immune, and so is
+              a piece whose absolution is under way. If a piece is proselytized by an opposing bishop to the point
+              of devastation, but the bishop leaves before conversion, the piece still deserts after 3 turns since
+              being devastated, as in rule&nbsp;3.</li>
+            <li><b>Knights</b> are trained warriors: a knight's first capture is free, in the sense that it rolls no
+              die and leaves the knight capture-ready, and the knight's next capture rolls as a first capture does.
+              This exception does not apply to a pawn that promotes to a knight. A blameless capture does not use up
+              this free capture; a sacrilege does, and still devastates the knight and changes its temperament.</li>
+            <li><b>Kings.</b> Kings are always stoic and capture-ready. A king absolves and restores adjacent friendly
+              pieces as a bishop does, but it does not proselytize.</li>
+            <li><b>Promotion</b> keeps the pawn's temperament and mental state, except that a pawn promoted to a
+              bishop becomes an absolute pacifist (and hence would never be remorseful, devastated, berserk or
+              converted).</li>
+            <li><b>Order of mental state and conversion updates.</b> After a move, first, the aftermath of the capture
+              (if the move is a capture) takes effect: die roll (if temperament unknown), devastation, remorse, or
+              update of the bloodlust clock (if temperament known), and the additional berserk move and its
+              aftermath (if the move is by a berserk or bloodlust piece). Second, proselytization of the mover's
+              pieces takes effect (but note that pieces being absolved are immune to proselytization). Third, the
+              initiation and completion of absolution take place, and pieces due to desert that are still not
+              absolved leave the board. In particular, if a piece is next to bishops from both sides, and the
+              friendly bishop leaves after initiating an absolution, the piece can still capture on the move
+              following the bishop's leaving, despite being adjacent to an opposing bishop.</li>
+            <li><b>Illegal moves and self-checkmate.</b> A move is illegal if the changes of mental state and side,
+              and the desertions, that follow it would leave the mover's own king in check; if such a check results
+              from the move's die roll, the mover loses through self-checkmate. A capture is also illegal if the
+              extra capture it would then require could only take or expose the capturer's own king. A player whose
+              only legal move is a bloodlust piece capturing its own king must make that move, and loses through
+              self-checkmate.</li>
+            <li><b>End of the game.</b> A player wins by checkmate, by a berserk or bloodlust piece's checking
+              capture (rule&nbsp;4), or by the opponent's self-checkmate (rule&nbsp;14). The game is drawn by
+              stalemate, by the fifty-move rule, by threefold repetition, or when there is insufficient material to
+              checkmate. Note that if only kings and bishops remain, there is insufficient material, because bishops
+              cannot give check; the same holds if only kings and a single knight remain, as in ordinary chess.</li>
           </ol>
         </details>
-        <p>Additional rules in this variant:</p>
-        <ol>
-          <li>Contrary to the official rule in the video, when a piece changes allegiance due to a bishop's
-            shaming, no die roll is needed, because a converted piece's underlying temperament does not change.</li>
-          <li>Capturing berserkers is a righteous capture and does not inflict guilt.</li>
-          <li>A piece may capture a friendly bloodlust piece (e.g. to avoid or force stalemate or checkmate),
-            and this does not affect the capturing piece's mental state either.</li>
-          <li>Additional moves of berserkers or bloodlusters are forced, which could result in stalemate
-            (e.g. if no moves are legal other than a capture by a bloodluster that would inevitably lead to
-            checking your own king) or self-checkmate (e.g. if no moves are legal other than a bloodluster
-            capturing your own king).</li>
-          <li>"Rally the troops", which enables a king to restore the mental state of all adjacent pieces
-            immediately, is restricted to absolution after one turn, as with absolution by bishops, because secular
-            authority cannot surpass ecclesiastical authority on religious matters.</li>
-        </ol>
-        <p>As a consequence of the (original) rules, it is illegal to make a move that would put your king
-          in check once the mental state and allegiance updates that happen before the opponent's move are complete.</p>
-        <p>Scroll down for a <a href="#legend">legend of mental state markers</a>.</p>
+
+        <details class="rules">
+          <summary>Where this variant departs from the original Remorse Chess variant</summary>
+          <ul>
+            <li>A converted piece is absolved and rolls no die, since conversion does not change its
+              temperament.</li>
+            <li>Capturing a berserk or bloodlust piece is blameless, as capturing a devastated piece is in the original Remorse Chess
+              variant.</li>
+            <li>A piece may capture a friendly bloodlust piece.</li>
+            <li>The king absolves after one turn, as a bishop does, instead of restoring adjacent pieces at once
+              ("rallying the troops"): secular authority does not surpass ecclesiastical authority on religious
+              matters.</li>
+            <li>Extra moves are compulsory even when they lose the game, and a capture that would force such an extra
+              move is illegal (rule&nbsp;14).</li>
+          </ul>
+        </details>
+        <p>See the <a href="#legend">legend</a> for the markers on the board.</p>
       </div>
     </div>
-    <div class="video">
-      <iframe src="https://www.youtube-nocookie.com/embed/8S2HKO2sQAo"
-        title="Remorse Chess: Official Rules, by Bardelo Bardalini"
-        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-    </div>
   </header>
+
+  <div class="wide">
+    <div id="newgame" class="card newgame">
+      <h2>New game</h2>
+      <div class="row">
+        <label>Opponent
+          <select id="opponent">
+            <option value="computer" selected>The computer</option>
+            <option value="online">A friend online</option>
+            <option value="local">Both sides on this computer</option>
+          </select>
+        </label>
+        <label id="side-label">Play as
+          <select id="side">
+            <option value="w" selected>White</option>
+            <option value="b">Black</option>
+          </select>
+        </label>
+        <label id="strength-label">Computer strength
+          <select id="strength">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="strong">Strong</option>
+          </select>
+        </label>
+      </div>
+      <label class="block" for="opening">Opening moves (optional)</label>
+      <textarea id="opening" rows="3" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 — or long form d2–d4, or a pasted game log. A capture's die roll can be given in braces, exd5{4}; otherwise it is rolled."></textarea>
+      <p id="opening-error" class="error" hidden></p>
+      <div class="row"><button id="start" class="primary">Start game</button></div>
+    </div>
+  </div>
 
   <main>
     <section class="board-wrap">
       <div id="board" class="board" role="grid" aria-label="Chess board"></div>
-      <div id="replay" class="replay" hidden>
+      <div id="replay" class="replay">
         <div class="row">
           <button id="rp-first" title="Start (Home)">⏮</button>
           <button id="rp-prev" title="Back one move (←)">◀</button>
           <span id="rp-pos" class="rp-pos"></span>
           <button id="rp-next" title="Forward one move (→)">▶</button>
           <button id="rp-last" title="End (End)">⏭</button>
-          <button id="rp-playon" title="Carry on from the position shown; the later moves are dropped">Play on from here</button>
+          <span class="rp-actions">
+            <button id="flip" title="Turn the board round">Flip</button>
+            <button id="rp-playon" title="Carry on from the position shown; the later moves are dropped">Play on</button>
+          </span>
         </div>
         <div id="rp-move" class="rp-move"></div>
+      </div>
+      <div id="legend" class="card legend">
+        <h2>Markers</h2>
+        <div class="legend-cols">
+          <ul>
+            <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="0.1 9" stroke-linecap="round" stroke-width="8"/></svg></span> Knight's free first capture, dotted circle (black for Black): its first capture rolls no die and leaves it capture-ready. A blameless capture does not use it up; a sacrilege does. The circle goes once it is used.</li>
+            <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/></svg></span> Stoic, solid circle in the piece's colour (black for Black): its temperament is stoic, so it is capture-ready. A piece whose temperament is not yet revealed has no circle.</li>
+            <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Remorseful: may move, but cannot capture, so it gives no check.</li>
+            <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Devastated: cannot move or capture. Its side must bring a friendly bishop or the friendly king next to it in time, or it deserts. The circles grow as time runs out: 1 circle with 3 moves left, 2 with 2, 3 with 1.</li>
+          </ul>
+          <ul>
+            <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/><circle cx="50" cy="50" r="39.5" stroke-dasharray="7 5"/></svg></span> Berserk: each capture earns a compulsory extra move. One circle, plus one per capture since going berserk; after 3 such captures it becomes bloodlust. Capturing it is blameless.</li>
+            <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Bloodlust: may move only to make a capture, of friendly or opposing pieces. Friendly pieces may capture it too, blamelessly.</li>
+            <li><span class="swatch"><svg class="corner m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="rgba(255,255,255,0.55)" stroke-dasharray="24 14"/></svg></span> Corner badge: absolved, and capture-ready. Its next capture that is not blameless makes it remorseful again (dashed ring) or devastated again (grey disc).</li>
+            <li><span class="swatch"><svg class="marker m-grey pending" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Rotating circles: absolution (or restoration) under way; it takes effect after its side's next move.</li>
+          </ul>
+        </div>
       </div>
       <div id="promo" class="promo" hidden>
         <p>Promote to</p>
@@ -95,7 +199,6 @@
       <div class="card status">
         <div id="status" class="status-line"></div>
         <div id="substatus" class="substatus"></div>
-        <div id="game-info" class="game-info"></div>
       </div>
 
       <div class="card">
@@ -124,70 +227,14 @@
         <div class="row"><button id="net-leave">Leave online game</button></div>
       </div>
 
-      <div class="card controls">
-        <div class="row">
-          <button id="undo">Undo</button>
-          <button id="flip">Flip board</button>
+      <div class="card">
+        <div class="card-head">
+          <h2>Game log</h2>
           <button id="copy-moves" title="Copy the move list, with die rolls; paste it into New game to replay or continue it">Copy moves</button>
         </div>
-        <div id="strength-row" class="row">
-          <label>Computer
-            <select id="strength">
-              <option value="easy">Easy</option>
-              <option value="normal" selected>Normal</option>
-              <option value="strong">Strong</option>
-            </select>
-          </label>
-        </div>
-      </div>
-
-      <details id="newgame" class="card newgame">
-        <summary>New game…</summary>
-        <p class="hint">All games use super-preaching. "A friend online" gives you a link to send; whoever opens it plays the other side.</p>
-        <div class="row">
-          <label>Opponent
-            <select id="opponent">
-              <option value="computer" selected>The computer</option>
-              <option value="online">A friend online</option>
-              <option value="local">Both sides on this computer</option>
-            </select>
-          </label>
-          <label>Play as
-            <select id="side">
-              <option value="w" selected>White</option>
-              <option value="b">Black</option>
-            </select>
-          </label>
-        </div>
-        <label class="block" for="opening">Opening moves (optional)</label>
-        <textarea id="opening" rows="4" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 — or long form d2–d4, or a pasted game log. A capture's die roll can be given in braces, exd5{4}; otherwise it is rolled."></textarea>
-        <p id="opening-error" class="error" hidden></p>
-        <div class="row"><button id="start" class="primary">Start game</button></div>
-      </details>
-
-      <div class="card">
-        <h2>Game log</h2>
         <ol id="log" class="log"></ol>
       </div>
 
-      <details id="legend" class="card legend" open>
-        <summary>Markers and rules in brief</summary>
-        <ul>
-          <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="0.1 9" stroke-linecap="round" stroke-width="8"/></svg></span> Knight's free capture, dotted circle (black for Black): its first capture rolls no die. Mercy captures and taking a berserk or bloodlust piece do not use it up; taking a bishop still devastates. The circle goes once it is used.</li>
-          <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/></svg></span> Unaffected, solid circle in the piece's colour (black for Black): plays normally.</li>
-          <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Guilt-ridden: moves and blocks, cannot capture or check.</li>
-          <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Devastated: cannot move. Its side must bring a bishop or king next to it in time, or it deserts; the circles grow as time runs out: 1 circle with 3 moves left, 2 with 2, 3 with 1.</li>
-          <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/><circle cx="50" cy="50" r="39.5" stroke-dasharray="7 5"/></svg></span> Berserk: a capture earns a compulsory extra move. One circle, plus one per capture since turning berserk; after 3 more captures it turns bloodlust. Capturing it costs no qualm (no roll, no relapse).</li>
-          <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Bloodlust: moves only by capturing, friend or foe. Anyone able to capture, friend or foe, may take it with no qualm.</li>
-          <li><span class="swatch"><svg class="corner m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="rgba(255,255,255,0.55)" stroke-dasharray="24 14"/></svg></span> Corner badge: absolved. Plays normally; its next ordinary capture makes it guilt-ridden again (dashed ring) or devastated again (grey disc).</li>
-          <li><span class="swatch"><svg class="marker m-grey pending" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Rotating circles: absolution under way; takes effect after its side's next move.</li>
-        </ul>
-        <p>First capture: roll 1 devastated, 2–3 guilt-ridden, 4–5 unaffected, 6 berserk.
-          Bishops cannot capture, and capturing one devastates the capturer (kings and berserk pieces excepted).
-          A guilt-ridden or devastated piece next to a friendly bishop or king is absolved.
-          Super-preaching: an enemy bishop next to a piece with no friendly bishop or king beside it preaches to it. At the end of each of its side's turns it drops one rung (unaffected, guilt-ridden, devastated, converted) until a friendly bishop or king restores it. A converted piece changes colour and joins the other side, keeping its aggressiveness; a devastated piece that is not preached to still deserts after 3 turns.
-          A berserk piece that captures and then checks the king wins. Full rules: RULES.md.</p>
-      </details>
     </aside>
   </main>
 

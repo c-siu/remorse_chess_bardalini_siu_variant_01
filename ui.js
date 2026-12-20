@@ -20,13 +20,13 @@
   // or 'local' (both sides on this computer). human: the side this browser plays (computer and online).
   let mode = 'computer';
   let st, human, flipped, selected, log, thinking, pendingPromo, lastRoll, aiTimer;
+  let strength = 'normal'; // the computer's strength, set by New game for the game it starts
   // Every move of the game in order, as {before, move, roll, after}; drives replay and the move list.
   let timeline = [];
   // Replay position: -1 = live game; k = the position after timeline[k - 1] (0 = the start).
   let view = -1;
   // The app plays super-preaching only (RULES.md §2b).
   const VARIANT = 'super';
-  const OPPONENT_NAMES = { computer: 'the computer', online: 'a friend online', local: 'both sides on this computer' };
 
   // May this browser move for this colour now?
   const mayMove = (c) => mode === 'local' || (c === human && (mode !== 'online' || window.RemorseNet.connected()));
@@ -108,12 +108,8 @@
     renderCounts(S);
     renderLog();
     renderReplay();
-    // Once the game is over, the replay bar's back and forward buttons take Undo's place.
-    $('undo').hidden = mode === 'online';
-    $('strength-row').hidden = mode !== 'computer';
     $('rp-playon').hidden = mode === 'online' && window.RemorseNet.role() !== 'host';
     $('rp-playon').disabled = view < 0;
-    $('undo').disabled = undoTarget() < 0;
     $('copy-moves').disabled = !timeline.length;
   }
 
@@ -136,8 +132,9 @@
     state = state || st;
     const own = p.color === 'w' ? 'white' : 'black';
     if (p.type === 'N' && !p.state && p.free) return { n: 1, color: own, dotted: true };
-    // Kings and bishops never show a mental state (a promoted bishop is an unaffected pacifist).
-    if (p.type === 'K' || p.type === 'B' || !p.state) return null;
+    // Kings are always stoic: they wear the stoic circle. Bishops never show a mental state.
+    if (p.type === 'K') return { n: 1, color: own, dashed: false };
+    if (p.type === 'B' || !p.state) return null;
     switch (p.state) {
       case 'unaffected': return { n: 1, color: own, dashed: false };
       case 'guilt': return { n: 1, color: 'grey', dashed: true };
@@ -259,8 +256,6 @@
     }
     $('status').textContent = main;
     $('substatus').textContent = sub;
-    $('game-info').textContent = 'Super-preaching · ' + (mode === 'local' ? 'both sides on this computer'
-      : `you play ${E.COLOR_NAMES[human]} against ${OPPONENT_NAMES[mode]}`);
   }
 
   function renderLog() {
@@ -277,7 +272,7 @@
       if (entry.turnNo === viewTurn) li.classList.add('current');
       const mv = document.createElement('span');
       mv.className = 'mv';
-      mv.textContent = `${entry.no}. ${entry.who}: ${entry.moves.join(', ')}`;
+      mv.textContent = `${entry.no}${entry.who === 'w' ? '.' : '...'} ${entry.moves.join(', ')}`;
       li.appendChild(mv);
       for (const t of entry.events) {
         const ev = document.createElement('span');
@@ -300,18 +295,20 @@
 
   // ---------- replay ----------
 
+  // The move number of a turn, as the log, the replay bar and Copy moves all write it.
+  const moveNo = (s) => Math.floor(s.turnNo / 2) + 1;
+
   function renderReplay() {
-    const bar = $('replay');
-    bar.hidden = !timeline.length;
-    if (bar.hidden) return;
     const k = view < 0 ? timeline.length : view, n = timeline.length;
     $('rp-first').disabled = $('rp-prev').disabled = k === 0;
     $('rp-next').disabled = $('rp-last').disabled = k === n;
-    $('rp-pos').textContent = k === 0 ? `Start (of ${n} moves)` : `Move ${k} of ${n}`;
+    const last = n ? moveNo(timeline[n - 1].before) : 0;
     let txt = 'Starting position.';
-    if (k > 0) {
-      const t = timeline[k - 1];
-      txt = `${Math.floor(t.before.turnNo / 2) + 1}. ${E.COLOR_NAMES[t.before.turn]}: ${E.moveText(t.before, t.move)}`;
+    if (k === 0) $('rp-pos').textContent = n ? `Start (${last} move${last === 1 ? '' : 's'})` : 'Start';
+    else {
+      const t = timeline[k - 1], b = t.before;
+      $('rp-pos').textContent = `Move ${moveNo(b)} of ${last}, ${E.COLOR_NAMES[b.turn]}${b.extra ? ' (extra move)' : ''}`;
+      txt = `${moveNo(b)}${b.turn === 'w' ? '.' : '...'} ${E.moveText(b, t.move)}${t.roll ? `{${t.roll}}` : ''}`;
       const ev = t.after.events.map((e) => e.text).join(' ');
       if (ev) txt += ' — ' + ev;
     }
@@ -365,9 +362,8 @@
     st = E.applyMove(before, m, opts || {});
     // One log entry per turn; an extra move joins the turn it belongs to.
     const cont = before.extra && log.length && log[log.length - 1].turnNo === before.turnNo;
-    if (!cont) log.push({ turnNo: before.turnNo, no: Math.floor(before.turnNo / 2) + 1, who: E.COLOR_NAMES[before.turn], moves: [], events: [] });
+    if (!cont) log.push({ turnNo: before.turnNo, no: moveNo(before), who: before.turn, moves: [], events: [] });
     const entry = log[log.length - 1];
-    entry.moves.push(text);
     let roll = null;
     for (const e of st.events) {
       entry.events.push(e.text);
@@ -378,6 +374,7 @@
         $('dice-text').textContent = e.text;
       }
     }
+    entry.moves.push(text + (roll ? `{${roll}}` : ''));
     timeline.push({ before, move: m, roll, after: st });
   }
 
@@ -398,7 +395,7 @@
     thinking = true;
     render();
     aiTimer = setTimeout(() => {
-      const r = AI.chooseMove(st, STRENGTH[$('strength').value]);
+      const r = AI.chooseMove(st, STRENGTH[strength]);
       thinking = false;
       if (r.move) play(r.move);
       else render();
@@ -436,29 +433,11 @@
     for (const m of options) {
       const b = document.createElement('button');
       b.textContent = GLYPH[m.promo] + TEXT;
-      b.title = E.PIECE_NAMES[m.promo] + (m.promo === 'B' ? ' (becomes an unaffected pacifist)' : '');
+      b.title = E.PIECE_NAMES[m.promo] + (m.promo === 'B' ? ' (loses its temperament and mental state)' : '');
       b.onclick = () => { box.hidden = true; pendingPromo = null; play(m); };
       buttons.appendChild(b);
     }
     box.hidden = false;
-  }
-
-  // Undo goes back through the whole game, pasted opening included. Against the computer it
-  // goes back to the previous position where it was your turn (not owing an extra move);
-  // with both sides here, one move. Returns the number of moves to keep, or -1 if none.
-  const positionAt = (k) => (k === 0 ? (timeline[0] ? timeline[0].before : st) : timeline[k - 1].after);
-  function undoTarget() {
-    if (mode === 'online' || !timeline.length) return -1;
-    let k = timeline.length - 1;
-    if (mode === 'computer') while (k > 0 && (positionAt(k).turn !== human || positionAt(k).extra)) k--;
-    return k;
-  }
-  function undo() {
-    const k = undoTarget();
-    if (k < 0) return;
-    clearTimeout(aiTimer);
-    thinking = false;
-    rewind(k, false);
   }
 
   // The marker drawing is shared with marker-table.html, which has no board.
@@ -467,6 +446,13 @@
 
   boardEl.addEventListener('click', onClick);
   // New game: the settings in this form apply only to the game it starts.
+  // Only the settings that matter for the chosen opponent are shown.
+  const showNewGameFields = () => {
+    $('side-label').hidden = $('opponent').value === 'local';
+    $('strength-label').hidden = $('opponent').value !== 'computer';
+  };
+  $('opponent').onchange = showNewGameFields;
+  showNewGameFields();
   $('start').onclick = () => {
     const opponent = $('opponent').value, color = $('side').value, text = $('opening').value.trim();
     const err = $('opening-error');
@@ -476,13 +462,13 @@
     if (text) {
       const NT = window.RemorseNotation;
       const rules = NT.readRules(text);
-      if (rules && rules !== VARIANT) return fail(`Opening not used: it was played with "${NT.RULES_NAMES[rules]}", and this app plays super-preaching only.`);
+      if (rules && rules !== VARIANT) return fail(`Opening not used: it was played with "${NT.RULES_NAMES[rules]}", and this app plays proselytizing only.`);
       const r = NT.playText(text, { variant: VARIANT });
       if (r.error) return fail(`Opening not used: ${r.error}`);
       steps = r.steps;
     }
     if (opponent === 'online' && !window.RemorseNet.available()) return fail('Online play needs an internet connection (the connection library did not load). Reload the page and try again.');
-    $('newgame').open = false;
+    strength = $('strength').value;
     if (opponent === 'online') Online.startHosting();
     else if (mode === 'online') Online.leave();
     newGame({ mode: opponent, color, steps });
@@ -505,7 +491,6 @@
     if (e.key === 'Home') { showReplay(0); e.preventDefault(); }
     if (e.key === 'End') { showReplay(timeline.length); e.preventDefault(); }
   });
-  $('undo').onclick = undo;
   $('flip').onclick = () => { flipped = !flipped; render(); };
 
   // Hook for scripted testing.

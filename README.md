@@ -4,7 +4,8 @@ Remorse Chess was invented by **Bardelo Bardalini**, in his YouTube video
 ["Remorse Chess: Official Rules"](https://www.youtube.com/watch?v=8S2HKO2sQAo)
 ([@bardelo_bardalini](https://www.youtube.com/@bardelo_bardalini), 22 November 2026).
 This is a browser app for one variant of his rules (Siu variant 01), always with
-super-preaching. The rules it plays are in [RULES.md](RULES.md).
+proselytizing (called super-preaching in RULES.md and in the code). The page states the rules
+in brief; the full reference is [RULES.md](RULES.md).
 
 ## Playing
 
@@ -20,18 +21,21 @@ install is needed. Online play needs an internet connection.
 The two browsers talk to each other directly (WebRTC through [PeerJS](https://peerjs.com/); its free
 public server only introduces them). Each die roll is made by the browser of the player who
 captures, and is sent along with the move. If either of you reloads the page, the game carries
-on: the host's browser keeps the game. Undo is off in online games. Only the host can start a new
-game or "Play on from here"; the guest then gets the other side of it. On some strict networks
+on: the host's browser keeps the game. Only the host can start a new
+game or "Play on"; the guest then gets the other side of it. On some strict networks
 (some office or university Wi-Fi) the browsers cannot reach each other; try another network.
 
 - Click a piece, then a highlighted square. Dots mark moves; rings mark captures.
-- Circles around a piece show its mental state: one solid white or black, the piece's own colour (unaffected), one dashed grey
-  (guilt-ridden), 1–3 grey (devastated: more circles as time to save it runs out), 1–3 dashed red (berserk),
-  three red (bloodlust). A dotted white or black circle around a knight means its free first capture (no die roll) is still unused. Rotating circles mean absolution is under way. An absolved piece has a small corner
-  badge instead: a dashed grey ring (its next ordinary capture makes it guilt-ridden again) or
-  a grey disc (devastated again). The legend beside the board explains them.
-- The die panel shows the latest roll; the game log lists every move and what it caused.
-- "New game…" starts a game. Every game uses super-preaching (RULES.md §2b), where preached
+- Circles around a piece show its mental state: one solid white or black, the piece's own colour
+  (stoic: a king, or a piece that has captured and is still capture-ready), one dashed grey (remorseful),
+  1–3 grey (devastated: more circles as time to save it runs out), 1–3 dashed red (berserk), three red
+  (bloodlust). A dotted white or black circle around a knight means its free first capture (no die roll)
+  is still unused. Rotating circles mean absolution is under way. An absolved piece has a small corner
+  badge instead: a dashed grey ring (its next capture that is not blameless makes it remorseful again) or
+  a grey disc (devastated again). The Markers box under the board explains them.
+- The die panel shows the latest roll; the game log lists every move and what it caused, in the
+  same notation as "Copy moves" (`9. e5×f6{1}` for White, `9... g7×f6` for Black).
+- "New game…" starts a game. Every game uses proselytizing (RULES.md §2b), where proselytized
   pieces end up changing sides. Choose:
   - the opponent: the computer, a friend online, or both sides on this computer (the board turns
     at every turn, so the side to move is at the bottom);
@@ -40,13 +44,14 @@ game or "Play on from here"; the guest then gets the other side of it. On some s
     long notation (`d2–d4`), or a game log pasted as it is. A capture's die roll can be given in
     braces (`exd5{4}`); otherwise it is rolled.
 - "Copy moves" copies the game so far, die rolls included, in a form "New game…" reads back. Its
-  first line is `Rules: Super-preaching`; a pasted game played under other preaching rules is refused.
-- Undo goes back as far as you like, through a pasted opening to the starting position. Against
-  the computer it goes back to your previous turn; with both sides on one computer, one move.
+  first line is `Rules: Proselytizing` (games copied earlier say `Rules: Super-preaching`, which is
+  read the same way); a pasted game played under other preaching rules is refused.
 - A bar under the board replays the game, during play or after it: step with the buttons or the
-  arrow keys, or click a turn in the log. "Play on from here" carries on from the position shown and
-  drops the later moves (online, only the host can do this).
-- "Computer" sets how long the computer thinks (Easy ≈ 0.15 s, Normal ≈ 1 s, Strong ≈ 2.5 s).
+  arrow keys, or click a turn in the log. "Play on" carries on from the position shown and
+  drops the later moves, so stepping back and pressing it takes moves back, as far as the
+  starting position (online, only the host can do this).
+- "Computer strength", in "New game…", sets how long the computer thinks for the game it starts
+  (Easy ≈ 0.15 s, Normal ≈ 1 s, Strong ≈ 2.5 s).
 
 ## Files
 
@@ -66,9 +71,9 @@ The engine follows RULES.md. Where the rules are silent, it does this:
 1. **Becoming bloodlust mid-turn.** If a berserk piece's capture is its third since turning
    berserk, it becomes bloodlust at once, so its extra move follows bloodlust rules (must
    capture, may take a friendly piece).
-2. **Berserk pawn promoting to a bishop** becomes an unaffected pacifist and loses the
+2. **Berserk pawn promoting to a bishop** loses its temperament and mental state, and loses the
    extra move it would have earned.
-3. **Mercy capture** means capturing a piece that is devastated and not yet absolved,
+3. **Blameless capture of a devastated piece** (a mercy capture in RULES.md) means capturing a piece that is devastated and not yet absolved,
    including one whose absolution is under way.
 4. **Draws** besides stalemate: the fifty-move rule (counted in turns; a capture, a pawn move, a
    conversion or a desertion resets the count), threefold repetition

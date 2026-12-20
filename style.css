@@ -33,28 +33,25 @@ body {
   color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-/* Headline on the left, the rules video on the right; on a narrow screen the video goes under the caption. */
-header {
-  padding: 18px 16px 6px; max-width: 1100px; margin: 0 auto;
-  display: flex; gap: 20px; align-items: flex-start; justify-content: space-between;
-}
-.headline { flex: 1 1 auto; min-width: 0; }
+header { padding: 18px 16px 6px; max-width: 1100px; margin: 0 auto; }
+.headline { min-width: 0; }
 h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.01em; }
 .tagline { margin: 2px 0 0; font-size: 1.1rem; font-style: italic; }
-.sub { margin: 8px 0 0; color: var(--muted); max-width: 60ch; font-size: 0.92rem; }
+.sub { margin: 8px 0 0; color: var(--muted); font-size: 0.92rem; }
+.sub > p { max-width: 90ch; }
+/* The rules span the board and the side panel, in one column. */
+.wide { max-width: 1100px; margin: 0 auto; padding: 6px 16px 0; }
 .sub p { margin: 0; }
-.sub ol { margin: 4px 0 6px; padding-left: 1.4em; }
-.sub li + li { margin-top: 2px; }
-.std-rules { margin: 6px 0; }
-.std-rules summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-.std-rules ul { margin: 2px 0 0; padding-left: 1.2em; }
 .sub a { color: var(--accent); }
-.video { flex: 0 0 360px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18); background: #000; }
-.video iframe { display: block; width: 100%; height: 100%; border: 0; }
-@media (max-width: 760px) {
-  header { flex-direction: column; gap: 10px; }
-  .video { flex: none; width: 100%; }
-}
+.rules { margin: 8px 0; }
+.rules summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.rules ol { margin: 4px 0 6px; padding-left: 1.6em; }
+.rules > ul { margin: 4px 0 6px; padding-left: 1.2em; }
+.rules li + li { margin-top: 4px; }
+.rules li ul { margin: 2px 0 0; padding-left: 1.2em; }
+.rules li ul li + li { margin-top: 0; }
+.rules b { color: var(--text); }
+.rules dfn { font-style: italic; color: var(--text); }
 h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 6px; }
 
 main {
@@ -158,14 +155,20 @@ label { display: inline-flex; gap: 6px; align-items: center; }
 .log li:last-child { border-bottom: 0; }
 .log .mv { font-weight: 600; font-variant-numeric: tabular-nums; }
 .log .ev { color: var(--muted); display: block; }
-.legend ul { padding-left: 0; list-style: none; margin: 8px 0; }
-.legend li { margin: 6px 0; display: flex; align-items: center; gap: 4px; }
+/* Markers: a two-column box under the board (one column on a narrow screen). */
+.board-wrap .legend { margin-top: 12px; width: min(calc(100vw - 32px), 600px); }
+.legend-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; margin-top: 4px; }
+@media (max-width: 560px) { .legend-cols { grid-template-columns: 1fr; } }
+.legend ul { padding-left: 0; list-style: none; margin: 0; }
+.legend li { margin: 4px 0; display: flex; align-items: flex-start; gap: 4px; font-size: 0.88rem; }
 .legend li .swatch { flex: 0 0 auto; }
 .legend p { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
 summary { cursor: pointer; font-weight: 600; }
 
 .promo {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  /* Covers the board only, not the replay bar and markers under it. */
+  position: absolute; top: 0; left: 0; width: min(calc(100vw - 32px), 600px); aspect-ratio: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.45); border-radius: 6px; z-index: 5; color: #fff;
 }
 .promo[hidden] { display: none; }
@@ -183,7 +186,6 @@ summary { cursor: pointer; font-weight: 600; }
 .counts .cglyph.on-dark { background: var(--dark-sq); color: #1c1a18; }
 
 /* Game info, new-game form, replay */
-.game-info { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
 .newgame .hint { color: var(--muted); font-size: 0.85rem; margin: 8px 0; }
 .newgame .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .newgame label.block { display: block; margin-top: 8px; font-size: 0.9rem; }
@@ -195,8 +197,11 @@ summary { cursor: pointer; font-weight: 600; }
 button.primary { border-color: var(--accent); font-weight: 600; }
 .replay { margin-top: 10px; width: min(calc(100vw - 32px), 600px); }
 .replay .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.replay .rp-pos { min-width: 8.5em; text-align: center; font-variant-numeric: tabular-nums; }
-.replay #rp-playon { margin-left: auto; }
+.replay .rp-pos { min-width: 0; padding: 0 2px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.replay .row button { padding-left: 9px; padding-right: 9px; }
+.replay .rp-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.card-head h2 { margin: 0; }
 .replay .rp-move { margin-top: 6px; color: var(--muted); font-size: 0.9rem; min-height: 2.6em; }
 .board.replaying { box-shadow: 0 0 0 3px var(--accent), 0 2px 12px rgba(0, 0, 0, 0.18); }
 .log li.jump { cursor: pointer; }

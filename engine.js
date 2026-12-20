@@ -15,8 +15,18 @@
   const DESERT_TURNS = 3; // a devastated piece survives this many of its owner's turns
   const ROLL_TABLE = { 1: 'devastated', 2: 'guilt', 3: 'guilt', 4: 'unaffected', 5: 'unaffected', 6: 'berserk' };
   const STATE_NAMES = {
-    devastated: 'devastated', guilt: 'guilt-ridden', unaffected: 'unaffected',
+    devastated: 'devastated', guilt: 'remorseful', unaffected: 'capture-ready',
     berserk: 'berserk', bloodlust: 'bloodlust',
+  };
+  // A piece's temperament is lasting, revealed by its first die roll; the engine stores it as the
+  // mental state that roll gave (kept in p.pre while proselytizing has pushed the piece down).
+  const TEMPERAMENT_NAMES = {
+    devastated: 'pacifist', guilt: 'conscientious', unaffected: 'stoic', berserk: 'aggressive', bloodlust: 'aggressive',
+  };
+  // The piece's temperament, or null if it has not yet revealed one (or is a king or bishop).
+  const temperamentOf = (p) => {
+    const base = p.pre ? p.pre.state : p.state;
+    return base ? TEMPERAMENT_NAMES[base] : null;
   };
   const PIECE_NAMES = { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
   const COLOR_NAMES = { w: 'White', b: 'Black' };
@@ -450,7 +460,7 @@
         p.berserkCaptures++;
         if (p.berserkCaptures >= 3) {
           p.state = 'bloodlust';
-          ev.push({ type: 'bloodlust', sq, text: `${pieceLabel(p, sq)} has made 3 captures since turning berserk: it is now bloodlust.` });
+          ev.push({ type: 'bloodlust', sq, text: `${pieceLabel(p, sq)} has made 3 captures since going berserk: it is now bloodlust.` });
         }
       }
       return true;
@@ -462,15 +472,15 @@
       p.absolved = false;
       p.pendingTurn = -1;
       p.devTurn = st.turnNo;
-      ev.push({ type: 'devastated', sq, text: `${pieceLabel(p, sq)} captured a bishop: it is devastated, for good.` });
+      ev.push({ type: 'devastated', sq, text: `${pieceLabel(p, sq)} captured a bishop, which is sacrilege: it becomes a pacifist, and is immediately devastated.` });
       return false;
     }
     if (mercy) {
-      ev.push({ type: 'mercy', sq, text: `Mercy capture: ${pieceLabel(p, sq)} is not affected.` });
+      ev.push({ type: 'mercy', sq, text: `Blameless capture: ${pieceLabel(p, sq)} is not affected.` });
       return false;
     }
     if (victim.state === 'berserk' || victim.state === 'bloodlust') {
-      ev.push({ type: 'noqualm', sq, text: `${pieceLabel(p, sq)} took a ${STATE_NAMES[victim.state]} piece: no qualm, so it is not affected.` });
+      ev.push({ type: 'noqualm', sq, text: `${pieceLabel(p, sq)} took a ${STATE_NAMES[victim.state]} piece. Blameless capture: it is not affected.` });
       return false;
     }
     if (p.state === null && p.free) {
@@ -482,7 +492,7 @@
       const roll = opts.roll || rollDie(opts.rng);
       p.state = ROLL_TABLE[roll];
       if (p.state === 'devastated') p.devTurn = st.turnNo;
-      ev.push({ type: 'roll', sq, roll, state: p.state, text: `${pieceLabel(p, sq)} rolled ${roll}: ${STATE_NAMES[p.state]}.` });
+      ev.push({ type: 'roll', sq, roll, state: p.state, text: `${pieceLabel(p, sq)} rolled ${roll}: its temperament is ${TEMPERAMENT_NAMES[p.state]}, so it is ${STATE_NAMES[p.state]}.` });
       return false;
     }
     if (p.state === 'guilt' || p.state === 'devastated') { // must have been absolved to capture
@@ -527,7 +537,7 @@
     if (victim || p.type === 'P') st.irreversible = true;
 
     if (victim && victim.type === 'K') {
-      finish(st, other(c), 'own-king', `${pieceLabel(p, m.to)} took its own king. ${COLOR_NAMES[other(c)]} wins.`);
+      finish(st, other(c), 'own-king', `${pieceLabel(p, m.to)} took its own king: self-checkmate. ${COLOR_NAMES[other(c)]} wins.`);
       return st;
     }
 
@@ -542,7 +552,7 @@
         Object.assign(p, { state: 'unaffected', absolved: false, pendingTurn: -1, devTurn: -1, berserkCaptures: 0, free: false, pre: null });
         extraDue = false;
       }
-      st.events.push({ type: 'promo', sq: m.to, text: `Pawn promoted to ${PIECE_NAMES[m.promo]}${m.promo === 'B' ? ' (an unaffected pacifist)' : ''}.` });
+      st.events.push({ type: 'promo', sq: m.to, text: `Pawn promoted to ${PIECE_NAMES[m.promo]}${m.promo === 'B' ? ' (it loses its temperament and mental state)' : ''}.` });
     }
 
     if (wasExtra) {
@@ -559,7 +569,7 @@
       st.extra = { sq: m.to, kind: p.state === 'bloodlust' ? 'bloodlust' : 'berserk' };
       const info = extraInfo(st);
       if (info.doomed) {
-        finish(st, other(c), 'bloodlust-forced', `${pieceLabel(p, m.to)} must capture again, and every capture open to it takes or exposes its own king. ${COLOR_NAMES[other(c)]} wins.`);
+        finish(st, other(c), 'bloodlust-forced', `${pieceLabel(p, m.to)} must capture again, and every capture open to it takes or exposes its own king: self-checkmate. ${COLOR_NAMES[other(c)]} wins.`);
         return st;
       }
       if (info.moves.length) {
@@ -604,23 +614,23 @@
   function preachStep(st, p, s) {
     const t = st.turnNo, ev = st.events;
     if (p.state === 'devastated' && !p.absolved && st.variant === 'super') {
-      ev.push({ type: 'converted', sq: s, text: `${pieceLabel(p, s)} is converted by the enemy bishop and joins ${COLOR_NAMES[other(p.color)]}.` });
+      ev.push({ type: 'converted', sq: s, text: `${pieceLabel(p, s)} is converted by the opposing bishop and joins ${COLOR_NAMES[other(p.color)]}.` });
       return 'convert';
     }
     if (p.state === 'devastated' && !p.absolved) {
       p.devTurn -= 2; // one ring on top of the ordinary countdown
       if (t - p.devTurn >= 2 * DESERT_TURNS) {
-        ev.push({ type: 'deserted', sq: s, text: `${pieceLabel(p, s)} was preached to past its third ring and deserts.` });
+        ev.push({ type: 'deserted', sq: s, text: `${pieceLabel(p, s)} was proselytized past its third ring and deserts.` });
         return 'desert';
       }
-      ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is preached to by an enemy bishop: its devastation deepens.` });
+      ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is proselytized by an opposing bishop: its devastation deepens.` });
       return false;
     }
     if (p.state === 'guilt' && !p.absolved) {
       if (!p.pre) p.pre = { state: 'guilt', absolved: false }; // a rolled guilt-ridden state, kept for restoring or converting
       p.state = 'devastated';
       p.devTurn = t;
-      ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is preached to by an enemy bishop: it is now devastated.` });
+      ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is proselytized by an opposing bishop: it is now devastated.` });
       return false;
     }
     // Plays normally (fresh, unaffected, or absolved): becomes guilt-ridden.
@@ -628,8 +638,23 @@
     p.state = 'guilt';
     p.absolved = false;
     p.devTurn = -1;
-    ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is preached to by an enemy bishop: it is now guilt-ridden.` });
+    ev.push({ type: 'preached', sq: s, text: `${pieceLabel(p, s)} is proselytized by an opposing bishop: it is now remorseful.` });
     return false;
+  }
+
+  // Checkmate is impossible, even with the defender's help, when besides kings and bishops (which never
+  // give check) the board holds nothing, or a single knight and no bishops: as in ordinary chess, a king
+  // and knight cannot mate a bare king. With a bishop on the board a lone knight can mate (the defender's
+  // own bishop may block its king's flight square), and two knights can, so play goes on.
+  function insufficientMaterial(b) {
+    let bishops = 0;
+    const rest = [];
+    for (const p of b) {
+      if (!p || p.type === 'K') continue;
+      if (p.type === 'B') bishops++;
+      else rest.push(p);
+    }
+    return rest.length === 0 || (rest.length === 1 && rest[0].type === 'N' && bishops === 0);
   }
 
   function endTurn(st) {
@@ -654,7 +679,7 @@
           p.state = p.pre.state;
           p.absolved = p.state === 'guilt' || p.state === 'devastated';
           p.pre = null;
-          ev.push({ type: 'restored', sq: s, text: `${pieceLabel(p, s)} is restored to ${p.state ? STATE_NAMES[p.state] : 'its fresh state'}${p.absolved ? ', absolved' : ''}.` });
+          ev.push({ type: 'restored', sq: s, text: `${pieceLabel(p, s)} is restored to ${p.state ? STATE_NAMES[p.state] : 'capture-ready'}${p.absolved ? ', absolved' : ''}.` });
         } else {
           p.absolved = true;
           ev.push({ type: 'absolved', sq: s, text: `${pieceLabel(p, s)} is absolved.` });
@@ -666,7 +691,7 @@
       const p = b[s];
       if (p && (isImpaired(p) || p.pre) && !isPending(p) && adjacentAbsolver(b, s, p.color)) {
         p.pendingTurn = t;
-        ev.push({ type: 'pending', sq: s, text: `${pieceLabel(p, s)} is next to a friendly bishop or king: ${p.pre ? 'restoration' : 'absolution'} takes effect after its side's next move.` });
+        ev.push({ type: 'pending', sq: s, text: `${pieceLabel(p, s)} is next to a friendly bishop or the friendly king: ${p.pre ? 'restoration' : 'absolution'} takes effect after its side's next move.` });
       }
     }
     // 3. desertion of devastated pieces whose time ran out
@@ -687,7 +712,7 @@
       const by = converted.find((x) => pieceAttacks(b, x.s, myKing));
       const why = by ? `${by.label} converted to ${COLOR_NAMES[other(c)]} and now checks ${COLOR_NAMES[c]}'s king`
         : `After the conversions, ${COLOR_NAMES[c]}'s king is in check`;
-      finish(st, other(c), 'converted-check', `${why}. ${COLOR_NAMES[other(c)]} wins.`);
+      finish(st, other(c), 'converted-check', `${why}: self-checkmate. ${COLOR_NAMES[other(c)]} wins.`);
       return;
     }
     // 4. hand over the turn
@@ -708,11 +733,11 @@
       return;
     }
     if (moves.every((m) => m.ownKing)) {
-      finish(st, c, 'forced-own-king', `${COLOR_NAMES[st.turn]}'s only legal move is a bloodlust piece taking its own king. ${COLOR_NAMES[c]} wins.`);
+      finish(st, c, 'forced-own-king', `${COLOR_NAMES[st.turn]}'s only legal move is a bloodlust piece taking its own king: self-checkmate. ${COLOR_NAMES[c]} wins.`);
       return;
     }
-    if (b.every((p) => !p || p.type === 'K' || p.type === 'B')) {
-      finish(st, null, 'material', 'Only kings and pacifist bishops are left: nobody can be checkmated. Draw.');
+    if (insufficientMaterial(b)) {
+      finish(st, null, 'material', 'Insufficient material: nobody can be checkmated. Draw.');
       return;
     }
     if (st.halfmove >= 100) {
@@ -746,27 +771,28 @@
     const p = st.board[s];
     if (!p) return '';
     const name = pieceLabel(p, s);
-    if (p.type === 'K') return `${name}. Kings are always unaffected, and absolve adjacent friendly pieces.`;
-    if (p.type === 'B') return `${name}. A pacifist: it cannot capture. It absolves adjacent guilt-ridden or devastated friendly pieces${st.variant === 'none' ? '' : ', and preaches to adjacent enemy pieces that have no friendly bishop or king beside them'}. Whoever captures it is devastated, unless it is a king or berserk.`;
+    if (p.type === 'K') return `${name}. Temperament: stoic. Kings are always stoic and capture-ready. A king absolves and restores adjacent friendly pieces as a bishop does, but it does not proselytize.`;
+    if (p.type === 'B') return `${name}. An absolute pacifist: it never captures. It absolves adjacent remorseful or devastated friendly pieces${st.variant === 'none' ? '' : ', and proselytizes adjacent opposing pieces that have no bishop or king of their own side beside them'}. Capturing it is sacrilege: the capturer becomes a pacifist, and is immediately devastated (kings and berserk and bloodlust pieces are exempt).`;
     let txt;
     switch (p.state) {
-      case null: txt = p.free ? 'Has not captured yet. Knights are trained militants: its first capture is free, with no roll (a mercy capture, or taking a berserk or bloodlust piece, does not use it up; taking a bishop still devastates it). The capture after that rolls the die.' : 'Has not captured yet. Its next capture rolls the die.'; break;
-      case 'unaffected': txt = 'Unaffected: plays as normal.'; break;
-      case 'guilt': txt = p.absolved ? 'Guilt-ridden but absolved: plays normally until its next (non-mercy) capture.' : 'Guilt-ridden: can move and block, but cannot capture or give check.'; break;
+      case null: txt = p.free ? 'Capture-ready; has not captured yet. Knights are trained warriors: its first capture is free, rolling no die and leaving it capture-ready (a blameless capture does not use this up; a sacrilege does, and still devastates it). The capture after that rolls the die.' : 'Capture-ready; has not captured yet. Its next capture rolls the die.'; break;
+      case 'unaffected': txt = 'Capture-ready: plays as in ordinary chess.'; break;
+      case 'guilt': txt = p.absolved ? 'Remorseful but absolved: capture-ready until its next capture that is not blameless.' : 'Remorseful: may move, but cannot capture, so it gives no check and pins nothing.'; break;
       case 'devastated':
-        if (p.absolved) txt = 'Devastated but absolved: plays normally until its next (non-mercy) capture.';
+        if (p.absolved) txt = 'Devastated but absolved: capture-ready until its next capture that is not blameless.';
         else {
           const left = devastatedMovesLeft(st, s);
-          txt = 'Devastated: cannot move or give check.' + (isPending(p) ? '' : ` Its side has ${left} move${left === 1 ? '' : 's'} left to bring a bishop or the king next to it, or it deserts.`);
+          txt = 'Devastated: cannot move or capture, so it gives no check and pins nothing.' + (isPending(p) ? '' : ` Its side has ${left} move${left === 1 ? '' : 's'} left to bring a friendly bishop or the friendly king next to it, or it deserts.`);
         }
         break;
-      case 'berserk': txt = `Berserk: every capture earns a compulsory extra move. ${3 - p.berserkCaptures} more capture${3 - p.berserkCaptures === 1 ? '' : 's'} and it turns bloodlust. Whoever captures it feels no qualm: no roll, no relapse.`; break;
-      case 'bloodlust': txt = 'Bloodlust: moves only by capturing, friend or foe, and must capture again after each capture if it can. Any piece that can capture, friend or foe, may take it with no qualm: no roll, no relapse.'; break;
+      case 'berserk': txt = `Berserk: every capture earns a compulsory extra move. ${3 - p.berserkCaptures} more capture${3 - p.berserkCaptures === 1 ? '' : 's'} and it becomes bloodlust. Capturing it is blameless.`; break;
+      case 'bloodlust': txt = 'Bloodlust: may move only to make a capture, of friendly or opposing pieces, and its extra move must also be a capture if one is available. Friendly pieces may capture it too, blamelessly, as may opposing ones.'; break;
     }
-    if (p.pre) txt += ` Preaching pushed it down from ${p.pre.state ? STATE_NAMES[p.pre.state] + (p.pre.absolved ? ' (absolved)' : '') : 'its fresh state'}; a friendly bishop or king next to it restores that.`;
-    if (isPreached(st.board, s, st.variant)) txt += ' Being preached to: if an enemy bishop is still next to it, with no friendly bishop or king, after its side\'s next move, it goes one rung down (' + (st.variant === 'super' ? 'guilt-ridden, then devastated, then converted to the other side; a devastated piece still deserts when its own countdown runs out' : 'guilt-ridden, then devastated, then one more ring each turn, then it deserts') + ').';
+    if (p.pre) txt += ` Proselytizing pushed it down from ${p.pre.state ? STATE_NAMES[p.pre.state] + (p.pre.absolved ? ' (absolved)' : '') : 'capture-ready'}; a friendly bishop or the friendly king next to it restores that.`;
+    if (isPreached(st.board, s, st.variant)) txt += ' Being proselytized: if an opposing bishop is still next to it, with no friendly bishop or king, after its side\'s next move, it falls one step (' + (st.variant === 'super' ? 'remorseful, then devastated, then converted to the other side; a devastated piece still deserts when its own countdown runs out' : 'remorseful, then devastated, then one more ring each turn, then it deserts') + ').';
     if (isPending(p)) txt += ` ${p.pre ? 'Restoration' : 'Absolution'} under way: it takes effect after its side's next move.`;
-    return `${name}. ${txt}`;
+    const temper = temperamentOf(p);
+    return `${name}. ${temper ? `Temperament: ${temper}. ` : ''}${txt}`;
   }
 
   const LETTER = { P: '', N: 'N', B: 'B', R: 'R', Q: 'Q', K: 'K' };
@@ -778,7 +804,7 @@
   }
 
   const api = {
-    W, B, ROLL_TABLE, STATE_NAMES, PIECE_NAMES, COLOR_NAMES, DESERT_TURNS, isPreached,
+    W, B, ROLL_TABLE, STATE_NAMES, TEMPERAMENT_NAMES, temperamentOf, PIECE_NAMES, COLOR_NAMES, DESERT_TURNS, isPreached,
     newGame, setup, clone, legalMoves, findMove, applyMove, needsRoll, inCheck, attacked,
     kingSquare, sqName, sqIndex, isImpaired, isPending, canCapture, canMove,
     devastatedMovesLeft, describePiece, moveText, victimSquare, other,
