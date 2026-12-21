@@ -1271,7 +1271,11 @@
     $('board').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
   $('tut-start').onclick = open;
-  if ($('tut-link')) $('tut-link').onclick = open;
+  // The Tutorial button under the title: down to the board, starting the tutorial unless it is running.
+  if ($('tut-jump')) $('tut-jump').onclick = () => {
+    if (!active) start(0);
+    $('board').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   $('tut-next').onclick = () => {
     if (b < beats.length - 1) goTo(b + 1);
     else if (r < parts() - 1) start(L, r + 1);

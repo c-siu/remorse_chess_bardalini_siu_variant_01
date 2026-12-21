@@ -25,8 +25,8 @@ on: the host's browser keeps the game. Only the host can start a new
 game or "Play on"; the guest then gets the other side of it. On some strict networks
 (some office or university Wi-Fi) the browsers cannot reach each other; try another network.
 
-- The tutorial opens with the page ("Skip tutorial" leaves it; "Start the tutorial", in the New game box,
-  brings it back). It teaches the basics in eight short lessons on the real board, one sentence at a time in a see-through box laid over
+- The tutorial opens with the page ("Skip tutorial" leaves it; the Tutorial button under the title, or "Start the tutorial"
+  in the New game box, brings it back). It teaches the basics in eight short lessons on the real board, one sentence at a time in a see-through box laid over
   empty squares; Next › moves on, ‹ Back steps back (undoing a move if need be), and « and » jump to the start of the lesson (or the previous one) and to the next lesson.
 - Click a piece, then a highlighted square. Dots mark moves; rings mark captures.
 - Circles around a piece show its mental state: one solid white or black, the piece's own colour
