@@ -21,15 +21,21 @@
   let mode = 'computer';
   let st, human, flipped, selected, log, thinking, pendingPromo, lastRoll, aiTimer;
   let strength = 'normal'; // the computer's strength, set by New game for the game it starts
+  // The tutorial, while one is running (mode 'tutorial'): {allow(m, st), roll(m, st), hint(), played(st)}.
+  let tut = null;
   // Every move of the game in order, as {before, move, roll, after}; drives replay and the move list.
   let timeline = [];
   // Replay position: -1 = live game; k = the position after timeline[k - 1] (0 = the start).
   let view = -1;
+  let infoSq = -1;   // the square of the piece the Selected piece box describes
   // The app plays super-preaching only (RULES.md §2b).
   const VARIANT = 'super';
 
   // May this browser move for this colour now?
-  const mayMove = (c) => mode === 'local' || (c === human && (mode !== 'online' || window.RemorseNet.connected()));
+  const mayMove = (c) => mode === 'local' || (c === human && (mode === 'tutorial' ? !!tut && tut.ready()
+    : mode !== 'online' || window.RemorseNet.connected()));
+  // The moves the player may make now: all legal moves, or in the tutorial those the lesson asks for.
+  const playable = () => (tut ? E.legalMoves(st).filter((m) => tut.allow(m, st)) : E.legalMoves(st));
 
   // Start a game. opts: {mode, color, steps}: steps (from RemorseNotation.playText) are
   // played first as the opening.
@@ -49,7 +55,9 @@
     renderDie(null);
     $('dice-text').textContent = 'No die rolled yet.';
     $('piece-info').textContent = 'Click a piece to see its state.';
-    st = steps.length ? steps[0].before : E.newGame({ variant: VARIANT });
+    infoSq = -1;
+    if (mode !== 'tutorial') tut = null;
+    st = opts.state || (steps.length ? steps[0].before : E.newGame({ variant: VARIANT }));
     for (const step of steps) record(step.before, step.move, step.roll ? { roll: step.roll } : {});
     if (mode === 'local') flipped = st.turn === 'b';
     render();
@@ -64,10 +72,13 @@
 
   function render() {
     const S = shown();
+    // The Selected piece box follows the clicked piece, so that it is never out of date.
+    if (infoSq >= 0) $('piece-info').textContent = S.board[infoSq] ? E.describePiece(S, infoSq) : 'Click a piece to see its state.';
     boardEl.innerHTML = '';
     boardEl.classList.toggle('replaying', view >= 0);
     const targets = new Map();
-    if (selected >= 0 && view < 0) for (const m of E.legalMoves(st)) if (m.from === selected) targets.set(m.to, m);
+    if (selected >= 0 && view < 0) for (const m of playable()) if (m.from === selected) targets.set(m.to, m);
+    const hint = tut && view < 0 ? tut.hint() : new Set();
     const last = new Set();
     for (const m of S.moves) { last.add(m.from); last.add(m.to); }
     // Usually only the side to move can be in check, but a desertion can uncover the other king.
@@ -82,6 +93,7 @@
         el.className = 'sq ' + ((rank + file) % 2 ? 'light' : 'dark');
         if (last.has(s)) el.classList.add('last');
         if (s === selected) el.classList.add('sel');
+        if (hint.has(s) && s !== selected) el.classList.add('hint');
         if (checked.has(s)) el.classList.add('check');
         if (targets.has(s)) {
           el.classList.add('target');
@@ -108,7 +120,7 @@
     renderCounts(S);
     renderLog();
     renderReplay();
-    $('rp-playon').hidden = mode === 'online' && window.RemorseNet.role() !== 'host';
+    $('rp-playon').hidden = mode === 'tutorial' || (mode === 'online' && window.RemorseNet.role() !== 'host');
     $('rp-playon').disabled = view < 0;
     $('copy-moves').disabled = !timeline.length;
   }
@@ -319,7 +331,7 @@
     view = k === timeline.length ? -1 : k;
     selected = -1;
     const t = k > 0 ? timeline[k - 1] : null;
-    if (t && t.roll) { renderDie(t.roll); $('dice-text').textContent = t.after.events.find((e) => e.type === 'roll').text; }
+    if (t && t.roll) { renderDie(t.roll); $('dice-text').textContent = rollText(t.after.events.find((e) => e.type === 'roll')); }
     render();
   }
   const replayPos = () => (view < 0 ? timeline.length : view);
@@ -337,6 +349,17 @@
     if (mode !== 'local') flipped = keep; // both sides here: the side to move sits at the bottom
     render();
   }
+
+  // The die box's text for a roll: who rolled, the temperament, and what it means for the piece.
+  const ROLL_MEANING = {
+    1: 'pacifist. Every capture renders it devastated and immobile.',
+    2: 'conscientious. Every capture renders it remorseful and unable to capture.',
+    3: 'conscientious. Every capture renders it remorseful and unable to capture.',
+    4: 'stoic. Making a capture has no effect on the piece.',
+    5: 'stoic. Making a capture has no effect on the piece.',
+    6: 'aggressive. It has gone berserk, and every capture earns it an extra move.',
+  };
+  const rollText = (e) => `${e.text.replace(/ rolled .*$/, '')} rolled ${e.roll}: ${ROLL_MEANING[e.roll]}`;
 
   function renderDie(roll, animate) {
     const die = $('die');
@@ -371,7 +394,7 @@
         roll = e.roll;
         lastRoll = e;
         renderDie(e.roll, true);
-        $('dice-text').textContent = e.text;
+        $('dice-text').textContent = rollText(e);
       }
     }
     entry.moves.push(text + (roll ? `{${roll}}` : ''));
@@ -380,14 +403,17 @@
 
   // remote: the move came from the other browser (online), so it is not sent back.
   function play(m, opts, remote) {
+    if (tut && !(opts && opts.roll) && E.needsRoll(st, m)) opts = Object.assign({}, opts, { roll: tut.roll(m, st) });
+    if (m.from === infoSq) infoSq = m.to;
     record(st, m, opts);
     // Both sides on this computer: turn the board at each new turn (an extra move is the same turn).
     if (mode === 'local') flipped = st.turn === 'b';
     if (mode === 'online' && !remote) Online.sendMove(timeline.length - 1);
     selected = st.extra && mayMove(st.turn) ? st.extra.sq : -1;
-    if (selected >= 0) $('piece-info').textContent = E.describePiece(st, selected);
+    if (selected >= 0) infoSq = selected;
     render();
     maybeComputer();
+    if (tut) tut.played(st, m, opts);
   }
 
   function maybeComputer() {
@@ -408,10 +434,12 @@
     const s = +el.dataset.sq;
     const S = shown();
     const p = S.board[s];
-    if (p) $('piece-info').textContent = E.describePiece(S, s);
+    if (p) infoSq = s;
+    // The tutorial may ask the player to attempt a move that is not allowed; it handles that click.
+    if (tut && view < 0 && tut.click(s)) { selected = -1; render(); return; }
     if (view >= 0 || st.result || thinking || !mayMove(st.turn)) { selected = -1; render(); return; }
 
-    const moves = E.legalMoves(st);
+    const moves = playable();
     if (selected >= 0) {
       const options = moves.filter((m) => m.from === selected && m.to === s);
       if (options.length) {
@@ -500,6 +528,24 @@
     timeline: () => timeline,
     showReplay,
     click(name) { onClick({ target: boardEl.querySelector(`[data-sq="${E.sqIndex(name)}"]`) }); },
+    // The tutorial (tutorial.js) drives the board through these.
+    tutorial: {
+      // Set up a lesson position; hooks: {allow, roll, hint, ready, played}.
+      start(state, hooks) {
+        if (mode === 'online') Online.leave();
+        tut = hooks;
+        newGame({ mode: 'tutorial', color: 'w', state });
+      },
+      // Play a scripted move (from/to as square names); false if it is not legal.
+      play(from, to, roll) {
+        const m = E.legalMoves(st).find((x) => E.sqName(x.from) === from && E.sqName(x.to) === to);
+        if (!m) return false;
+        play(m, roll ? { roll } : {});
+        return true;
+      },
+      refresh() { render(); },
+      stop() { tut = null; newGame({ mode: 'computer', color: 'w' }); },
+    },
   };
 
   // ---------- online play ----------

@@ -12,13 +12,15 @@
       <h1>Remorse Chess</h1>
       <p class="tagline">Forgive me, Bishop, for I have captured.</p>
       <div class="sub">
-        <p>Remorse Chess was invented by
+        <p>Remorse Chess, invented by
           <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo" title="Remorse Chess: Official Rules (video)">Bardelo Bardalini</a>
-          (2026). This site plays the variant below, which departs from
+          (2026), is a chess variant where a piece has emotional reactions after it has captured another piece:
+          it may lose the ability to capture, or even to move, until its sin has been absolved by a bishop, and it
+          may also go berserk and gain extra moves. This site plays the variant below, which departs from
           <a href="https://www.youtube.com/watch?v=8S2HKO2sQAo">the original Remorse Chess variant</a> in a few places.
           Moves not covered here follow ordinary chess.</p>
 
-        <details class="rules" open>
+        <details class="rules" id="rules">
           <summary>Rules</summary>
           <ol start="0">
             <li><b>Principle.</b> In Remorse Chess, a piece has emotional reactions after it has captured another
@@ -151,7 +153,10 @@
       <label class="block" for="opening">Opening moves (optional)</label>
       <textarea id="opening" rows="3" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 — or long form d2–d4, or a pasted game log. A capture's die roll can be given in braces, exd5{4}; otherwise it is rolled."></textarea>
       <p id="opening-error" class="error" hidden></p>
-      <div class="row"><button id="start" class="primary">Start game</button></div>
+      <div class="row">
+        <button id="start" class="primary">Start game</button>
+        <button id="tut-start">Start the tutorial</button>
+      </div>
     </div>
   </div>
 
@@ -179,7 +184,7 @@
             <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="0.1 9" stroke-linecap="round" stroke-width="8"/></svg></span> Knight's free first capture, dotted circle (black for Black): its first capture rolls no die and leaves it capture-ready. A blameless capture does not use it up; a sacrilege does. The circle goes once it is used.</li>
             <li><span class="swatch"><svg class="marker m-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/></svg></span> Stoic, solid circle in the piece's colour (black for Black): its temperament is stoic, so it is capture-ready. A piece whose temperament is not yet revealed has no circle.</li>
             <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Remorseful: may move, but cannot capture, so it gives no check.</li>
-            <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Devastated: cannot move or capture. Its side must bring a friendly bishop or the friendly king next to it in time, or it deserts. The circles grow as time runs out: 1 circle with 3 moves left, 2 with 2, 3 with 1.</li>
+            <li><span class="swatch"><svg class="marker m-grey" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0"/><circle cx="50" cy="50" r="39.5"/><circle cx="50" cy="50" r="33.0"/></svg></span> Devastated: cannot move or capture. Its side must bring a friendly bishop or the friendly king next to it in time, or it deserts. The circles count the turns: one circle at first, and one more after each of its side's next two moves; after its side's third move, it deserts at the end of the opponent's turn.</li>
           </ul>
           <ul>
             <li><span class="swatch"><svg class="marker m-red" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/><circle cx="50" cy="50" r="39.5" stroke-dasharray="7 5"/></svg></span> Berserk: each capture earns a compulsory extra move. One circle, plus one per capture since going berserk; after 3 such captures it becomes bloodlust. Capturing it is blameless.</li>
@@ -188,6 +193,12 @@
             <li><span class="swatch"><svg class="marker m-grey pending" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46.0" stroke-dasharray="7 5"/></svg></span> Rotating circles: absolution (or restoration) under way; it takes effect after its side's next move.</li>
           </ul>
         </div>
+      </div>
+      <!-- The tutorial's box: laid over empty squares of the board by tutorial.js. -->
+      <div id="tutorial" class="tut-box" hidden>
+        <div class="tut-head"><span id="tut-count">Tutorial</span><button id="tut-exit" title="Leave the tutorial">Skip tutorial</button></div>
+        <p id="tut-text" class="tut-text"></p>
+        <div class="tut-buttons"><button id="tut-prev-lesson" title="Start of this lesson, or the previous lesson" aria-label="Previous lesson">«</button><button id="tut-back" title="Previous step">‹ Back</button><button id="tut-next" class="primary" title="Next step">Next ›</button><button id="tut-next-lesson" title="Next lesson" aria-label="Next lesson">»</button></div>
       </div>
       <div id="promo" class="promo" hidden>
         <p>Promote to</p>
@@ -245,5 +256,6 @@
   <script src="notation.js"></script>
   <script src="net.js"></script>
   <script src="ui.js"></script>
+  <script src="tutorial.js"></script>
 </body>
 </html>

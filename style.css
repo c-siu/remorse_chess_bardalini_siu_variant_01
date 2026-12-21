@@ -156,7 +156,8 @@ label { display: inline-flex; gap: 6px; align-items: center; }
 .log .mv { font-weight: 600; font-variant-numeric: tabular-nums; }
 .log .ev { color: var(--muted); display: block; }
 /* Markers: a two-column box under the board (one column on a narrow screen). */
-.board-wrap .legend { margin-top: 12px; width: min(calc(100vw - 32px), 600px); }
+/* The Markers box, and on a narrow screen the die box, which the tutorial moves here. */
+.board-wrap > .card { margin-top: 12px; width: min(calc(100vw - 32px), 600px); box-sizing: border-box; }
 .legend-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; margin-top: 4px; }
 @media (max-width: 560px) { .legend-cols { grid-template-columns: 1fr; } }
 .legend ul { padding-left: 0; list-style: none; margin: 0; }
@@ -224,3 +225,49 @@ button.primary { border-color: var(--accent); font-weight: 600; }
 }
 .credit a { color: var(--accent); }
 .online .row { display: flex; gap: 8px; align-items: center; }
+
+/* Tutorial */
+.newgame .row button + button { margin-left: 4px; }
+/* The tutorial's box lies over empty squares of the board: see-through, and clicks pass through it
+   to the squares beneath, except on its buttons and links. */
+.tut-box { position: absolute; z-index: 40; display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 8px; border: 2px solid var(--accent); border-radius: 6px; pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 72%, transparent); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  overflow: hidden; line-height: 1.35; }
+.legend li.tut-pointed { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.tut-box.below { background: var(--surface); }
+.tut-box button, .tut-box a { pointer-events: auto; }
+.tut-head { display: flex; align-items: center; gap: 8px; font-size: 0.78em; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.tut-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tut-head button { font-size: 0.95em; padding: 2px 8px; text-transform: none; letter-spacing: 0; }
+.tut-text { margin: 0; }
+.tut-text.task { font-weight: 650; color: var(--accent); }
+.tut-text.waiting { font-weight: 650; color: var(--muted); }
+.tut-text a { color: var(--accent); }
+.tut-text .tut-context { display: block; margin-bottom: 0.3em; font-weight: 400; color: var(--text); }
+.tut-text .tut-task { display: block; font-weight: 650; color: var(--accent); }
+.tut-text.waiting .tut-task { color: var(--muted); }
+.tut-buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: auto; }
+.tut-buttons button { font-size: 0.9em; padding: 3px 12px; }
+/* The tutorial's big arrow, pointing down at a square or at the die. */
+.tut-arrow { position: absolute; z-index: 50; width: 48px; height: 58px; pointer-events: none;
+  animation: tut-bob 0.9s ease-in-out infinite alternate; }
+.tut-arrow svg { width: 100%; height: 100%; overflow: visible; }
+.tut-arrow.up svg { transform: rotate(180deg); }
+.tut-arrow path { fill: var(--accent); stroke: #fff; stroke-width: 3; stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.tut-line { position: absolute; z-index: 50; pointer-events: none; overflow: visible; }
+.tut-line path { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
+.tut-line path.under { stroke: #fff; stroke-width: 11; }
+.tut-line polygon { fill: var(--accent); stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.tut-label { position: absolute; z-index: 51; max-width: calc(100vw - 16px); box-sizing: border-box; pointer-events: none;
+  background: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; line-height: 1.3;
+  padding: 6px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+@keyframes tut-bob { from { transform: translateY(-6px); } to { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .tut-arrow { animation: none; } }
+.tut-tag { position: absolute; z-index: 39; box-sizing: border-box; pointer-events: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15;
+  padding: 2px 4px; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.sq.hint { box-shadow: inset 0 0 0 3px var(--accent); }

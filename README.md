@@ -25,6 +25,9 @@ on: the host's browser keeps the game. Only the host can start a new
 game or "Play on"; the guest then gets the other side of it. On some strict networks
 (some office or university Wi-Fi) the browsers cannot reach each other; try another network.
 
+- The tutorial opens with the page ("Skip tutorial" leaves it; "Start the tutorial", in the New game box,
+  brings it back). It teaches the basics in eight short lessons on the real board, one sentence at a time in a see-through box laid over
+  empty squares; Next › moves on, ‹ Back steps back (undoing a move if need be), and « and » jump to the start of the lesson (or the previous one) and to the next lesson.
 - Click a piece, then a highlighted square. Dots mark moves; rings mark captures.
 - Circles around a piece show its mental state: one solid white or black, the piece's own colour
   (stoic: a king, or a piece that has captured and is still capture-ready), one dashed grey (remorseful),
@@ -62,6 +65,8 @@ game or "Play on"; the guest then gets the other side of it. On some strict netw
 | `ai.js` | The computer: expectimax search (averages over die rolls), iterative deepening |
 | `ui.js`, `index.html`, `style.css` | The board interface |
 | `net.js` | The link between two browsers for online play |
+| `tutorial.js` | The interactive tutorial: eight lessons on set positions, with fixed die rolls and scripted replies |
+| `tutorial-check.js` | Plays every lesson through the engine (`node tutorial-check.js`); run it after changing a lesson |
 
 
 ## Decisions the rules leave open
