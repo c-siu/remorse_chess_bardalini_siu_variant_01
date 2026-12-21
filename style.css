@@ -44,7 +44,7 @@ h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.01em; }
 .sub p { margin: 0; }
 .sub a { color: var(--accent); }
 .rules { margin: 8px 0; }
-.rules summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.rules summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 .rules ol { margin: 4px 0 6px; padding-left: 1.6em; }
 .rules > ul { margin: 4px 0 6px; padding-left: 1.2em; }
 .rules li + li { margin-top: 4px; }
@@ -237,7 +237,7 @@ button.primary { border-color: var(--accent); font-weight: 600; }
 .legend li.tut-pointed { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .tut-jump { margin: 8px 0; }
 /* Looks like the Rules heading below it; a plain link to the board, so it works without the script too. */
-.tut-jump a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.tut-jump a { color: var(--accent); font-weight: 700; text-decoration: none; }
 .tut-jump a span { display: inline-block; width: 0.75em; font-size: 0.8em; }
 .tut-box.below { background: var(--surface); }
 .tut-box button, .tut-box a { pointer-events: auto; }
