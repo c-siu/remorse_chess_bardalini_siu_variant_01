@@ -613,7 +613,8 @@
 
   // Sentences: split after . ! or ? where a new sentence (capital, link or bracket) begins.
   // A no-break space after a full stop keeps two sentences on one line.
-  const sentences = (text) => text.split(/(?<=[.!?])[ \n]+(?=[A-Z<(])/).filter(Boolean);
+  // (No lookbehind in the pattern: Safari before 16.4 cannot parse one, and would drop the whole file.)
+  const sentences = (text) => text.replace(/([.!?])[ \n]+(?=[A-Z<(])/g, '$1\u0000').split('\u0000').filter(Boolean);
 
   function buildBeats() {
     const les = lesson(), pt = part(), out = [];
@@ -750,7 +751,7 @@
     // Not while Black's replies are still being played: the staged state is made from the position after them.
     if (!c || !c.stage || realState || busy) return;
     realState = root.RemorseUI.state();
-    const s2 = structuredClone(realState), sq = E.sqIndex(c.stage.sq);
+    const s2 = (typeof structuredClone === 'function' ? structuredClone(realState) : JSON.parse(JSON.stringify(realState))), sq = E.sqIndex(c.stage.sq);
     s2.board[sq] = Object.assign({}, s2.board[sq], c.stage.piece, { devTurn: realState.turnNo - 1, pendingTurn: -1 });
     // The game's end, if the change being shown leads to one, is not announced before it happens.
     // (A game that ends leaves the turn with the side that ended it.)
