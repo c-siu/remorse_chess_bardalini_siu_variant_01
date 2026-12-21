@@ -1273,7 +1273,8 @@
   };
   $('tut-start').onclick = open;
   // The Tutorial button under the title: down to the board, starting the tutorial unless it is running.
-  if ($('tut-jump')) $('tut-jump').onclick = () => {
+  if ($('tut-jump')) $('tut-jump').onclick = (ev) => {
+    ev.preventDefault();
     if (!active) start(0);
     $('board').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
