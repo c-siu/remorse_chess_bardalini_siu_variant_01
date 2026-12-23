@@ -11,7 +11,8 @@
  *     color: the creator's side ('w' | 'b'); moves: an opening, [{from, to, promo, roll}].
  *   GET /game/<id>  (WebSocket)
  * Messages, as JSON. Page -> server:
- *   {t: 'hello', v: engineHash, token}    first message; token: the seat's, if this browser has one
+ *   {t: 'hello', v: engineHash, token}    first message; token: the seat's, from the player's personal
+ *                                         link or this browser's storage (none: the invite link)
  *   {t: 'move', g, n, from, to, promo}    move number n (0-based) of game generation g
  *   {t: 'new', color, moves}              creator only: a new game (or "Play on") in place of this one
  *   {t: 'sync'}                           please send the whole game again
@@ -56,7 +57,7 @@ function randomString(n, alphabet) {
   return s;
 }
 const newId = () => randomString(10, 'abcdefghijkmnpqrstuvwxyz23456789');
-const newToken = () => randomString(32, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_');
+const newToken = () => randomString(16, 'abcdefghijkmnpqrstuvwxyz23456789'); // 80 bits
 
 // Play a list of moves from the start. A capture that needs a die uses the roll given, if it is
 // 1–6, and otherwise rolls here. Returns {st, moves} (moves as stored), or null if a move is illegal.
@@ -270,12 +271,17 @@ export class Game extends DurableObject {
         if (msg.token === g.seats.creator) mine = 'creator';
         else if (msg.token === g.seats.guest) mine = 'guest';
       }
-      if (!mine && !g.seats.guest) {
+      // Without a valid token (the invite link), a browser takes the second seat if it is free,
+      // or if its player is not connected: the same friend in another browser, say an app's
+      // built-in one. That seat's old token then stops working. The creator's seat is reached
+      // only with its token (the creator's personal link, or this browser's stored seat).
+      if (!mine) {
+        const guestHere = this.seated(ws).some((s) => s.deserializeAttachment().seat === 'guest');
+        if (g.seats.guest && guestHere) return this.fail(ws, 'full', 'Both players are connected to this game.', true);
         mine = 'guest';
         g.seats.guest = newToken();
         await this.ctx.storage.put('game', g);
       }
-      if (!mine) return this.fail(ws, 'full', 'Two players are already in this game.', true);
       // The same player on a newer connection: drop the old one.
       for (const old of this.seated(ws)) if (old.deserializeAttachment().seat === mine) this.closeWith(old, CLOSE.replaced, 'replaced');
       ws.serializeAttachment({ seat: mine });

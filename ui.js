@@ -560,7 +560,8 @@
     let creator = false, paired = false, peers = { w: false, b: false };
     let pending = false;   // a move of ours is on its way to the server
     let notice = '';       // a one-off message from the server (shown until the next change)
-    const linkFor = (id) => location.href.split('#')[0] + '#game=' + id;
+    // The invite link (for the friend) and this player's personal link (the seat's token in it).
+    const linkFor = (id, token) => location.href.split('#')[0] + '#game=' + id + (token ? '-' + token : '');
     const pack = (t) => ({ from: t.move.from, to: t.move.to, promo: t.move.promo || null, roll: t.roll || null });
 
     // Replay a list of moves from the start; null if a move does not fit.
@@ -581,22 +582,28 @@
       reconnecting: 'Connection lost. Reconnecting…',
       unreachable: 'Cannot reach the game server. Still trying; check your internet connection.',
       gone: 'This game no longer exists. Online games are deleted 2 days after their last move.',
-      full: 'Two players are already in this game, so this browser cannot join it.',
+      full: 'Both players are connected to this game right now, so this browser cannot join it. If you are one of them, close the game in your other browser or app, then press Try again.',
       version: 'The site has been updated since this page was opened. Reload the page to carry on.',
       replaced: 'This game is open in another tab or window.',
       nofile: 'Online play needs the page opened from the web, not from a file on this computer.',
     };
-    const RETRY = { reconnecting: 'Try again', unreachable: 'Try again', replaced: 'Play here', version: 'Reload' };
+    const RETRY = { reconnecting: 'Try again', unreachable: 'Try again', replaced: 'Play here', version: 'Reload', full: 'Try again' };
 
     function show() {
       if (!NET.gameId()) return;
       const state = NET.state();
       $('online').hidden = false;
-      $('net-role').textContent = creator
-        ? 'Send this link to your friend. The first person to open it plays the other side.'
-        : 'You are playing in a friend\'s online game.';
+      // Before the server has answered, this page does not yet know its side.
+      const you = state === 'open' || gen ? `You play ${E.COLOR_NAMES[human]}. ` : '';
+      $('net-role').textContent = you + (creator
+        ? (paired ? `Your friend plays ${E.COLOR_NAMES[E.other(human)]}.`
+          : `Send this link to your friend. The first person to open it plays ${E.COLOR_NAMES[E.other(human)]}.`)
+        : 'Your friend started this online game.');
       $('net-link-row').hidden = !creator;
       $('net-link').value = linkFor(NET.gameId());
+      const token = NET.token();
+      $('net-mine-label').hidden = $('net-mine-row').hidden = !(token && (state === 'open' || gen));
+      $('net-mine').value = token ? linkFor(NET.gameId(), token) : '';
       let text = STATE_TEXT[state] || '', ok = false;
       if (state === 'open') {
         if (!paired) text = creator ? 'Waiting for your friend to open the link…' : 'Waiting for your friend…';
@@ -630,6 +637,8 @@
         if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
         newGame({ mode: 'online', color: msg.you, steps, remote: true });
         if (same) { flipped = keepFlip; view = keepView; }
+        // The address bar shows this player's personal link, so that it is in the browser's history.
+        if (msg.token) window.history.replaceState(null, '', '#game=' + NET.gameId() + '-' + msg.token);
         show();
         render();
       },
@@ -657,11 +666,11 @@
       },
     };
 
-    function enter(id, color) {
-      window.history.replaceState(null, '', '#game=' + id);
+    function enter(id, color, token) {
+      window.history.replaceState(null, '', '#game=' + id + (token ? '-' + token : ''));
       gen = 0; creator = false; paired = false; peers = { w: false, b: false }; pending = false; notice = '';
       newGame({ mode: 'online', color, remote: true });
-      NET.open(id, handlers);
+      NET.open(id, handlers, token);
       show();
     }
 
@@ -719,23 +728,29 @@
       },
       // On page load: #game=id carries on with (or joins) that game.
       resume() {
-        const m = location.hash.match(/^#game=([a-z0-9]{10})$/);
+        // #game=<id> is the invite link; #game=<id>-<token> a player's personal link.
+        const m = location.hash.match(/^#game=([a-z0-9]{10})(?:-([A-Za-z0-9_-]{10,64}))?$/);
         if (!m) {
           if (/^#(host|join)=/.test(location.hash)) window.history.replaceState(null, '', location.pathname + location.search);
           return false;
         }
-        enter(m[1], 'w');
+        enter(m[1], 'w', m[2]);
         return true;
       },
     };
   })();
   $('net-retry').onclick = () => Online.retry();
-  $('net-copy').onclick = () => {
-    const text = $('net-link').value;
-    const done = () => { $('net-copy').textContent = 'Copied'; setTimeout(() => { $('net-copy').textContent = 'Copy link'; }, 1500); };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => $('net-link').select());
-    else $('net-link').select();
+  const copyButton = (button, input) => {
+    const label = $(button).textContent;
+    $(button).onclick = () => {
+      const text = $(input).value;
+      const done = () => { $(button).textContent = 'Copied'; setTimeout(() => { $(button).textContent = label; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => $(input).select());
+      else $(input).select();
+    };
   };
+  copyButton('net-copy', 'net-link');
+  copyButton('net-mine-copy', 'net-mine');
   $('net-leave').onclick = () => { Online.leave(); newGame({ mode: 'computer', color: human }); };
 
   if (!Online.resume()) newGame({ mode: 'computer', color: 'w' });

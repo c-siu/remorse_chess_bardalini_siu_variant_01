@@ -16,7 +16,14 @@ install is needed. Online play needs an internet connection.
 
 1. Open "New game…", set Opponent to "A friend online", choose your side, and press Start game.
 2. Copy the link in the "Online game" card and send it to your friend.
-3. When they open it, both pages say "Connected" and you play. Your friend gets the other side.
+3. When they open it, both pages say "Connected" and you play. Your friend gets the other side;
+   the "Online game" card says who plays which side.
+
+Once you are in the game, the address bar holds your own link (the invite link plus a secret
+part). It opens the game as you, on any device; the card shows it with a Copy button. If the
+invite was opened first somewhere else (for example in an app's built-in browser) and that page has
+gone, opening the invite again in another browser takes over the seat; while both players are
+connected, anyone else is refused.
 
 The game is kept on a small game server (in `server/`, on Cloudflare's free plan; see
 [server/OPERATING.md](server/OPERATING.md)). The server checks every move, rolls the dice, and

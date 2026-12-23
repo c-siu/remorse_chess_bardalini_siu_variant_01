@@ -86,6 +86,10 @@ async function main() {
   let e = await c.next(isT('error'));
   check(e.code === 'full' && (await c.waitClose()) === 4403, 'third person refused');
 
+  // While both players are connected, a third person is refused (above). A browser without a
+  // seat may take a seat whose player is away: here the guest's, then the guest comes back.
+  // (Checked after the reload test below.)
+
   // Wrong engine version.
   const d = connect(id); await d.opened;
   d.send({ t: 'hello', v: 'old', token: guestToken });
@@ -118,20 +122,41 @@ async function main() {
   check(s.you === 'b' && s.moves.length === 3 && s.moves[2].roll === ma.roll, 'guest reconnects to the same game');
   check((await b.waitClose()) === 4000, 'old guest connection replaced');
 
+  // The guest is away: a new browser takes their seat, and the old token no longer works.
+  b2.ws.close();
+  await a.next(isT('presence'));
+  const t3 = connect(id); await t3.opened;
+  t3.send({ t: 'hello', v: ENGINE_HASH });
+  s = await t3.next(isT('sync'));
+  check(s.you === 'b' && s.token && s.token !== guestToken && s.moves.length === 3, 'newcomer takes the seat of an away player');
+  const t3Token = s.token;
+  const old = connect(id); await old.opened;
+  old.send({ t: 'hello', v: ENGINE_HASH, token: guestToken });
+  e = await old.next(isT('error'));
+  check(e.code === 'full' && (await old.waitClose()) === 4403, 'old token refused while both seats are connected');
+  t3.ws.close();
+  await a.next(isT('presence'));
+  const b2b = connect(id); await b2b.opened;
+  b2b.send({ t: 'hello', v: ENGINE_HASH, token: t3Token });
+  s = await b2b.next(isT('sync'));
+  check(s.you === 'b', 'seat holder reconnects with the new token');
+  check(s.token.length === 16, 'tokens are 16 characters');
+  a.msgs.length = 0;
+
   // New game in place: only the creator.
-  b2.send({ t: 'new', color: 'w', moves: [] });
-  e = await b2.next(isT('error'));
+  b2b.send({ t: 'new', color: 'w', moves: [] });
+  e = await b2b.next(isT('error'));
   check(e.code === 'not-creator', 'guest may not start a new game');
   a.send({ t: 'new', color: 'b', moves: [{ from: sq('d2'), to: sq('d4') }] });
-  const sa = await a.next((m) => m.t === 'sync' && m.g === 2), sb = await b2.next((m) => m.t === 'sync' && m.g === 2);
+  const sa = await a.next((m) => m.t === 'sync' && m.g === 2), sb = await b2b.next((m) => m.t === 'sync' && m.g === 2);
   check(sa.you === 'b' && sb.you === 'w' && sa.moves.length === 1 && sb.creator === false, 'creator starts a new game with sides swapped');
-  b2.send({ t: 'move', g: 1, n: 1, from: sq('g8'), to: sq('f6') });
-  s = await b2.next(isT('sync'));
+  b2b.send({ t: 'move', g: 1, n: 1, from: sq('g8'), to: sq('f6') });
+  s = await b2b.next(isT('sync'));
   check(s.g === 2 && s.moves.length === 1, 'move from the old game returns sync');
 
   // Presence when one leaves.
   a.msgs.length = 0;
-  b2.ws.close();
+  b2b.ws.close();
   p = await a.next(isT('presence'));
   check(p.peers.b === true && p.peers.w === false, 'creator told the guest left');
 
@@ -140,10 +165,30 @@ async function main() {
   j.send('not json');
   check((await j.waitClose()) === 4400, 'junk closes the socket');
   const f = connect(id); await f.opened;
-  f.send({ t: 'hello', v: ENGINE_HASH, token: guestToken });
+  f.send({ t: 'hello', v: ENGINE_HASH, token: t3Token });
   await f.next(isT('sync'));
   for (let i = 0; i < 130; i++) f.send({ t: 'sync' });
   check((await f.waitClose(5000)) === 4429, 'flooding closes the socket');
+
+  // The creator is away and the guest is here: a newcomer without a token is refused (the
+  // creator's seat needs its token); the creator comes back with theirs.
+  {
+    const g2 = await newGame('w', []);
+    const c1 = connect(g2.body.id); await c1.opened;
+    c1.send({ t: 'hello', v: ENGINE_HASH, token: g2.body.token }); await c1.next(isT('sync'));
+    const c2 = connect(g2.body.id); await c2.opened;
+    c2.send({ t: 'hello', v: ENGINE_HASH }); await c2.next(isT('sync'));
+    c1.ws.close(); await c2.next((m) => m.t === 'presence' && !m.peers.w);
+    const c3 = connect(g2.body.id); await c3.opened;
+    c3.send({ t: 'hello', v: ENGINE_HASH });
+    e = await c3.next(isT('error'));
+    check(e.code === 'full', 'newcomer cannot take the creator\'s seat');
+    const c4 = connect(g2.body.id); await c4.opened;
+    c4.send({ t: 'hello', v: ENGINE_HASH, token: g2.body.token });
+    s = await c4.next(isT('sync'));
+    check(s.you === 'w' && s.creator, 'creator returns with their token');
+    c2.ws.close(); c4.ws.close();
+  }
 
   // Unknown game.
   const u = connect('zzzzzzzzzz'); await u.opened;

@@ -4,7 +4,8 @@
  * to both players. This file only carries messages; ui.js decides what they mean.
  *
  *   RemorseNet.create(color, moves)  - start a game on the server: Promise of its id (or an Error with .code)
- *   RemorseNet.open(id, handlers)    - connect to game id, and stay connected (reconnecting as needed)
+ *   RemorseNet.open(id, handlers, token) - connect to game id, and stay connected (reconnecting as
+ *                                      needed); token: the seat's, from a personal link (else stored)
  *   RemorseNet.send(msg)             - send a message; false if not connected
  *   RemorseNet.retry()               - try to connect again at once
  *   RemorseNet.close()               - leave (this browser keeps its seat in the game)
@@ -144,8 +145,9 @@
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('online', wake);
 
-  function open(id, handlers) {
+  function open(id, handlers, token) {
     close();
+    if (token) { setSeat(id, token); memSeat[id] = token; }
     closed = false;
     gameId = id;
     h = handlers || {};
@@ -181,5 +183,6 @@
     connected: () => state === 'open',
     state: () => state,
     gameId: () => gameId,
+    token: () => (gameId && (seats()[gameId] || memSeat[gameId])) || null,
   };
 })();

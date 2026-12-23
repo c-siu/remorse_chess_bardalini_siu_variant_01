@@ -13,7 +13,10 @@ Each block starts by going to this folder.
   random seat token for each of the two players (so a reload carries on). No names, e-mail
   addresses or IP addresses are stored by the server.
 - It checks each move with the site's own `engine.js`, rolls the dice, and sends each move to both
-  players. A third person who opens the link is refused.
+  players. While both players are connected, anyone else who opens the link is refused; a browser
+  that opens the invite link may take the second player's seat while that player is not connected.
+  Each player also has a personal link (`#game=<id>-<token>`) that opens the game as them anywhere;
+  the creator's seat can be reached only that way, or from the browser that started the game.
 - A game is deleted, with all it stored, 2 days after its last move.
 - At most 50 new online games a day (UTC) for the whole site (`NEW_GAMES_PER_DAY` in
   `wrangler.jsonc`). Only pages from `https://c-siu.github.io` may use it (`ALLOWED_ORIGINS`).
@@ -140,5 +143,5 @@ in `wrangler.jsonc` to a recent date, run `npm run dev` and `npm test`, and depl
 | "Online play has reached today's limit of new games" | 50 games started today | Wait for 00:00 UTC, or raise `NEW_GAMES_PER_DAY` |
 | "The site has been updated… Reload" that does not go away | Server and site run different `engine.js` | `npm run deploy`, and check the site is pushed |
 | "This game no longer exists" | 2 days without a move, or the rules changed | Start a new game |
-| "Two players are already in this game" | The link was opened in a third browser, or a player cleared their browser data | Start a new game |
+| "Both players are connected to this game right now" | The link is open in two other browsers (often the same person in an app's built-in browser and in Safari or Chrome) | Close one of them, then Try again; or open your personal link (in the address bar of the page that has the game) |
 | Requests far above normal in Metrics | Someone misusing the server | Pause the route (above); lower the cap |
