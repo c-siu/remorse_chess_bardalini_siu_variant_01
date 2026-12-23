@@ -119,8 +119,8 @@
     renderCounts(S);
     renderLog();
     renderReplay();
-    $('rp-playon').hidden = mode === 'tutorial' || (mode === 'online' && !Online.isCreator());
-    $('rp-playon').disabled = view < 0;
+    $('rp-playon').hidden = mode === 'tutorial';
+    $('rp-playon').disabled = view < 0 || (mode === 'online' && Online.asking());
     $('copy-moves').disabled = !timeline.length;
   }
 
@@ -335,10 +335,11 @@
   }
   const replayPos = () => (view < 0 ? timeline.length : view);
   // Carry on from the replayed position (the later moves are dropped), same opponent, same side.
-  // Online, the server starts the shortened game, and both browsers get it from there.
+  // Online, this asks the other player, who accepts or declines (the server then starts the
+  // shortened game, and both browsers get it from there).
   function playOn() {
     if (view < 0) return;
-    if (mode === 'online') Online.restart(human, timeline.slice(0, replayPos()));
+    if (mode === 'online') Online.askPlayOn(replayPos());
     else rewind(replayPos());
   }
   // Rebuild the game from its first k moves, keeping the board orientation.
@@ -615,9 +616,46 @@
       $('net-retry').hidden = !RETRY[state];
       $('net-retry').textContent = RETRY[state] || '';
       $('net-note').textContent = 'Only the two of you can play in this game. It is kept on the game server and deleted 2 days after its last move. ' +
-        (creator ? 'You started it, so only you can start a new game in it ("New game…" with "A friend online") or use "Play on".'
-          : 'Your friend started it, so only they can start a new game in it or use "Play on".');
+        'Either of you can ask to play on from an earlier position ("Play on" under the board); the other accepts or declines. ' +
+        (creator ? 'You started this online game, so only you can start a new game in it ("New game…" with "A friend online").'
+          : 'Your friend started this online game, so only they can start a new game in it.');
     }
+
+    // ----- the "Play on" request: {by: side, k} (carry on after the first k moves), or null -----
+    let ask = null;
+    function askPosition(k) {
+      if (k === 0) return 'the starting position';
+      const t = timeline[k - 1];
+      if (!t) return 'an earlier position';
+      const b = t.before, a = t.after;
+      return `after move ${moveNo(b)}${b.turn === 'w' ? '.' : '...'} ${E.moveText(b, t.move)}${t.roll ? `{${t.roll}}` : ''} ` +
+        `(${E.COLOR_NAMES[a.turn]} to move${a.extra ? ', an extra move' : ''})`;
+    }
+    let askShownFor = null; // the request the box was placed for (it stays where it was dragged)
+    function showAsk() {
+      const box = $('ask');
+      if (!ask || mode !== 'online') { box.hidden = true; askShownFor = null; return; }
+      const mine = ask.by === human;
+      $('ask-head').textContent = mine ? 'Play on: waiting' : 'Play on?';
+      $('ask-text').textContent = mine
+        ? `You asked your friend to play on from ${askPosition(ask.k)}. Waiting for their answer…`
+        : `Your friend asks to play on from ${askPosition(ask.k)}. The later moves would be dropped.`;
+      $('ask-yes').hidden = mine;
+      $('ask-no').textContent = mine ? 'Cancel' : 'Decline';
+      box.hidden = false;
+      const key = ask.by + ask.k + ':' + gen;
+      if (askShownFor !== key) {
+        askShownFor = key;
+        // Start near the top of the board, in the middle.
+        box.style.left = Math.max(0, (boardEl.clientWidth - box.offsetWidth) / 2) + 'px';
+        box.style.top = Math.round(boardEl.clientHeight * 0.06) + 'px';
+      }
+    }
+    const ASK_END = {
+      declined: (mine) => (mine ? 'Your friend declined to play on.' : ''),
+      cancelled: (mine) => (mine ? '' : 'Your friend withdrew the request to play on.'),
+      moved: () => 'The request to play on ended with a move.',
+    };
 
     const handlers = {
       state(s) {
@@ -632,6 +670,7 @@
         const same = mode === 'online' && msg.g === gen && msg.you === human;
         const keepFlip = flipped, keepView = same && timeline.length === steps.length ? view : -1;
         gen = msg.g; creator = !!msg.creator; paired = !!msg.paired; peers = msg.peers || peers;
+        ask = msg.ask || null;
         pending = false;
         notice = '';
         if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
@@ -639,6 +678,7 @@
         if (same) { flipped = keepFlip; view = keepView; }
         // The address bar shows this player's personal link, so that it is in the browser's history.
         if (msg.token) window.history.replaceState(null, '', '#game=' + NET.gameId() + '-' + msg.token);
+        showAsk();
         show();
         render();
       },
@@ -658,6 +698,14 @@
         peers = msg.peers || peers;
         paired = !!msg.paired;
         show();
+      },
+      ask(msg) {
+        const was = ask;
+        ask = msg.ask || null;
+        if (!ask && was && msg.end && ASK_END[msg.end]) notice = ASK_END[msg.end](was.by === human);
+        showAsk();
+        show();
+        render();
       },
       error(msg) {
         if (STATE_TEXT[msg.code]) return; // the connection closes; its state says why
@@ -706,10 +754,17 @@
         } finally { $('start').disabled = false; }
       },
       // "Play on" (creator only): the game from these steps, as a new game in this link.
-      restart(color, steps) {
-        if (!creator) return;
-        if (!NET.send({ t: 'new', color, moves: steps.map(pack) })) { notice = 'Not connected to the game server.'; show(); }
+      // "Play on" from the position after the first k moves: a request to the other player.
+      askPlayOn(k) {
+        if (ask) return;
+        if (!NET.send({ t: 'playon', g: gen, k })) { notice = 'Not connected to the game server.'; show(); }
       },
+      asking: () => !!ask,
+      answerAsk(yes) {
+        if (!ask) return;
+        NET.send(ask.by === human ? { t: 'cancel' } : { t: 'answer', yes });
+      },
+      showAskPosition() { if (ask) showReplay(ask.k); },
       sendMove(m) {
         if (!NET.send({ t: 'move', g: gen, n: timeline.length, from: m.from, to: m.to, promo: m.promo || null })) return;
         pending = true;
@@ -721,6 +776,8 @@
       // Leave the online game. This browser keeps its seat: opening the link again carries on.
       leave() {
         NET.close();
+        ask = null;
+        showAsk();
         creator = false;
         pending = false;
         window.history.replaceState(null, '', location.pathname + location.search);
@@ -740,6 +797,30 @@
     };
   })();
   $('net-retry').onclick = () => Online.retry();
+  $('ask-show').onclick = () => Online.showAskPosition();
+  $('ask-yes').onclick = () => Online.answerAsk(true);
+  $('ask-no').onclick = () => Online.answerAsk(false);
+  // The request box can be dragged anywhere over the board (mouse, pen or finger), by any part
+  // but its buttons; the board under it and the replay bar keep working.
+  (() => {
+    const box = $('ask');
+    let drag = null;
+    box.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      drag = { id: e.pointerId, dx: e.clientX - box.offsetLeft, dy: e.clientY - box.offsetTop };
+      try { box.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
+      e.preventDefault();
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const maxX = Math.max(0, boardEl.clientWidth - box.offsetWidth), maxY = Math.max(0, boardEl.clientHeight - box.offsetHeight);
+      box.style.left = Math.min(maxX, Math.max(0, e.clientX - drag.dx)) + 'px';
+      box.style.top = Math.min(maxY, Math.max(0, e.clientY - drag.dy)) + 'px';
+    });
+    const end = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  })();
   const copyButton = (button, input) => {
     const label = $(button).textContent;
     $(button).onclick = () => {

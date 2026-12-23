@@ -175,6 +175,17 @@ summary { cursor: pointer; font-weight: 600; }
   background: rgba(0, 0, 0, 0.45); border-radius: 6px; z-index: 5; color: #fff;
 }
 .promo[hidden] { display: none; }
+
+/* An online "Play on" request: over the board, not blocking it; dragged by any part but its buttons. */
+.ask-box { position: absolute; z-index: 30; width: min(360px, calc(100vw - 56px)); box-sizing: border-box;
+  padding: 6px 10px 8px; background: var(--surface); color: var(--text); border: 2px solid var(--accent);
+  border-radius: 6px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3); cursor: move; touch-action: none; user-select: none; }
+.ask-box[hidden] { display: none; }
+.ask-head { font-size: 0.78em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.ask-text { margin: 4px 0 8px; line-height: 1.35; }
+.ask-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-buttons button { cursor: pointer; }
+.ask-buttons button[hidden] { display: none; }
 .promo p { margin: 0 0 8px; font-weight: 600; }
 .promo-buttons { display: flex; gap: 8px; }
 .promo-buttons button { font-size: 2.2rem; width: 64px; height: 64px; background: var(--light-sq); color: #1c1a18; }

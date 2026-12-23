@@ -9,7 +9,7 @@
  *   RemorseNet.send(msg)             - send a message; false if not connected
  *   RemorseNet.retry()               - try to connect again at once
  *   RemorseNet.close()               - leave (this browser keeps its seat in the game)
- * handlers: {sync(msg), move(msg), presence(msg), error(msg), state(name)}
+ * handlers: {sync(msg), move(msg), presence(msg), ask(msg), error(msg), state(name)}
  * state names: 'connecting', 'open' (connected and up to date), 'reconnecting', 'unreachable',
  *   and the final ones (no more retries): 'gone', 'full', 'version', 'replaced', 'nofile'.
  *
@@ -125,6 +125,7 @@
         h.sync && h.sync(msg);
       } else if (msg.t === 'move') h.move && h.move(msg);
       else if (msg.t === 'presence') h.presence && h.presence(msg);
+      else if (msg.t === 'ask') h.ask && h.ask(msg);
       else if (msg.t === 'error') h.error && h.error(msg);
     };
     sock.onclose = (e) => {

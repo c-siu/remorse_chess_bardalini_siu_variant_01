@@ -154,6 +154,47 @@ async function main() {
   s = await b2b.next(isT('sync'));
   check(s.g === 2 && s.moves.length === 1, 'move from the old game returns sync');
 
+  // "Play on" by agreement. Creator (a) is Black, guest (b2b) White; moves so far: d2–d4.
+  a.msgs.length = 0; b2b.msgs.length = 0;
+  a.send({ t: 'move', g: 2, n: 1, from: sq('g8'), to: sq('f6') });
+  await a.next(isT('move')); await b2b.next(isT('move'));
+  b2b.send({ t: 'move', g: 2, n: 2, from: sq('c2'), to: sq('c4') });
+  await a.next(isT('move')); await b2b.next(isT('move'));
+  b2b.send({ t: 'playon', g: 2, k: 1 });
+  let ka = await a.next(isT('ask')), kb = await b2b.next(isT('ask'));
+  check(ka.ask && ka.ask.by === 'w' && ka.ask.k === 1 && kb.ask && kb.ask.k === 1, 'play-on request reaches both');
+  a.send({ t: 'sync' });
+  s = await a.next(isT('sync'));
+  check(s.ask && s.ask.k === 1, 'the request is in the whole game (after a reload)');
+  b2b.send({ t: 'answer', yes: true });
+  s = await b2b.next(isT('sync'));
+  check(s.moves.length === 3 && s.g === 2, 'the asker cannot accept their own request');
+  a.send({ t: 'cancel' });
+  s = await a.next(isT('sync'));
+  check(s.ask && s.g === 2, 'only the asker can cancel');
+  a.send({ t: 'answer', yes: false });
+  ka = await a.next(isT('ask')); kb = await b2b.next(isT('ask'));
+  check(!ka.ask && ka.end === 'declined' && kb.end === 'declined', 'declined: both told');
+  a.send({ t: 'playon', g: 2, k: 2 });
+  await b2b.next(isT('ask'));
+  a.send({ t: 'cancel' });
+  kb = await b2b.next(isT('ask'));
+  check(!kb.ask && kb.end === 'cancelled', 'cancelled: the other is told');
+  a.send({ t: 'playon', g: 2, k: 3 });
+  s = await a.next(isT('sync'));
+  check(!s.ask, 'cannot ask to play on from the current position');
+  a.send({ t: 'playon', g: 2, k: 1 });
+  await a.next(isT('ask')); await b2b.next(isT('ask'));
+  b2b.send({ t: 'answer', yes: true });
+  const pa = await a.next((m) => m.t === 'sync' && m.g === 3), pb = await b2b.next((m) => m.t === 'sync' && m.g === 3);
+  check(pa.moves.length === 1 && pb.moves.length === 1 && pa.you === 'b' && !pa.ask, 'accepted: both get the shortened game, same sides');
+  b2b.send({ t: 'playon', g: 3, k: 0 });
+  await a.next(isT('ask')); await b2b.next(isT('ask'));
+  a.send({ t: 'move', g: 3, n: 1, from: sq('g8'), to: sq('f6') });
+  await a.next(isT('move'));
+  kb = await b2b.next(isT('ask'));
+  check(!kb.ask && kb.end === 'moved', 'a move ends the request');
+
   // Presence when one leaves.
   a.msgs.length = 0;
   b2b.ws.close();

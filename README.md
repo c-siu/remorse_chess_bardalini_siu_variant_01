@@ -29,8 +29,10 @@ The game is kept on a small game server (in `server/`, on Cloudflare's free plan
 [server/OPERATING.md](server/OPERATING.md)). The server checks every move, rolls the dice, and
 passes each move to both players; only the two players can play in a game. If either of you reloads
 the page or loses the connection for a while, the game carries on, and you may move while your friend is
-away. Only the player who started the online game can start a new game in it (with the same link)
-or "Play on"; the other player then gets the other side. A game is deleted 2 days after its last
+away. Either player can press "Play on" to ask to carry on from an earlier position: the other
+player gets a box over the board (it can be dragged out of the way, and the replay still works
+while it is open) to accept or decline. Only the player who started the online game can start a new
+game in it (with the same link); the other player then gets the other side. A game is deleted 2 days after its last
 move. Online play needs the page opened from the web, not from a file.
 
 - The tutorial opens with the page ("Skip tutorial" leaves it; the Tutorial button under the title, or "Start the tutorial"
@@ -60,7 +62,7 @@ move. Online play needs the page opened from the web, not from a file.
 - A bar under the board replays the game, during play or after it: step with the buttons or the
   arrow keys, or click a turn in the log. "Play on" carries on from the position shown and
   drops the later moves, so stepping back and pressing it takes moves back, as far as the
-  starting position (online, only the player who started the online game can do this).
+  starting position (online, the other player is asked first).
 - "Computer strength", in "New game…", sets how long the computer thinks for the game it starts
   (Easy ≈ 0.15 s, Normal ≈ 1 s, Strong ≈ 2.5 s).
 

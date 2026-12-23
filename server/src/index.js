@@ -15,12 +15,17 @@
  *                                         link or this browser's storage (none: the invite link)
  *   {t: 'move', g, n, from, to, promo}    move number n (0-based) of game generation g
  *   {t: 'new', color, moves}              creator only: a new game (or "Play on") in place of this one
+ *   {t: 'playon', g, k}                   ask to carry on from the position after the first k moves
+ *   {t: 'answer', yes}                    the other player accepts or declines that
+ *   {t: 'cancel'}                         the asker withdraws it
  *   {t: 'sync'}                           please send the whole game again
  * Server -> page:
  *   {t: 'sync', g, you, creator, token, moves, peers, paired}   the whole game; you: this page's side;
  *                                     paired: a second player has joined (now or earlier)
  *   {t: 'move', g, n, from, to, promo, roll}            move n was played (roll: the server's die)
  *   {t: 'presence', peers, paired}                      peers: {w, b}, which sides are connected
+ *   {t: 'ask', ask, end}   the "Play on" request: ask {by: side, k} or null; end: 'declined' |
+ *                          'cancelled' | 'moved' when one ends (sync also carries ask)
  *   {t: 'error', code, text}                            then, for most codes, the socket is closed
  * The page sends "ping" every so often; the server answers "pong" without waking the game.
  */
@@ -134,7 +139,8 @@ export default {
 };
 
 // ---------- one game ----------
-// Stored under 'game': {id, created, last, gen, creatorColor, seats: {creator, guest}, moves}.
+// Stored under 'game': {id, created, last, gen, creatorColor, seats: {creator, guest}, moves, ask}.
+// ask: an open "Play on" request {by: seat, k, g}, or null.
 // gen counts new games (and "Play on") within this link, so that a stale move is not applied.
 // Each socket's attachment: {seat: null | 'creator' | 'guest'}.
 
@@ -233,7 +239,20 @@ export class Game extends DurableObject {
     return {
       t: 'sync', g: this.game.gen, you: this.colorOf(seat), creator: seat === 'creator',
       token: this.game.seats[seat], moves: this.game.moves, peers: this.peers(), paired: !!this.game.seats.guest,
+      ask: this.askFor(),
     };
+  }
+
+  // The open "Play on" request, as the pages see it: {by: side, k} or null.
+  askFor() {
+    const a = this.game.ask;
+    return a && a.g === this.game.gen ? { by: this.colorOf(a.by), k: a.k } : null;
+  }
+
+  // Tell both players about the request (end: why it ended, when it did).
+  broadcastAsk(end) {
+    const msg = { t: 'ask', ask: this.askFor(), end: end || null };
+    for (const s of this.seated()) this.send(s, msg);
   }
 
   // Tell the players who is connected. gone: a socket that is closing (left out of the count too);
@@ -304,9 +323,49 @@ export class Game extends DurableObject {
       if (!r) return this.send(ws, this.syncFor(ws));
       g.moves.push(r.move);
       this.st = r.st;
+      const hadAsk = !!this.askFor();
+      g.ask = null; // a move ends any "Play on" request
       await this.save();
       const out = Object.assign({ t: 'move', g: g.gen, n: g.moves.length - 1 }, r.move);
       for (const s of this.seated()) this.send(s, out);
+      if (hadAsk) this.broadcastAsk('moved');
+      return;
+    }
+
+    // "Play on": either player asks to carry on from the position after the first k moves;
+    // the other accepts (the later moves are dropped) or declines; the asker may cancel.
+    if (msg.t === 'playon') {
+      const g = this.game;
+      if (msg.g !== g.gen || !Number.isInteger(msg.k) || msg.k < 0 || msg.k >= g.moves.length) return this.send(ws, this.syncFor(ws));
+      g.ask = { by: seat, k: msg.k, g: g.gen };
+      await this.ctx.storage.put('game', g);
+      this.broadcastAsk();
+      return;
+    }
+    if (msg.t === 'answer') {
+      const g = this.game, a = this.askFor();
+      if (!a || g.ask.by === seat) return this.send(ws, this.syncFor(ws));
+      if (!msg.yes) {
+        g.ask = null;
+        await this.ctx.storage.put('game', g);
+        this.broadcastAsk('declined');
+        return;
+      }
+      const r = replay(g.moves.slice(0, a.k));
+      g.gen++;
+      g.moves = r.moves;
+      g.ask = null;
+      this.st = r.st;
+      await this.save();
+      for (const s of this.seated()) this.send(s, this.syncFor(s));
+      return;
+    }
+    if (msg.t === 'cancel') {
+      const g = this.game;
+      if (!this.askFor() || g.ask.by !== seat) return this.send(ws, this.syncFor(ws));
+      g.ask = null;
+      await this.ctx.storage.put('game', g);
+      this.broadcastAsk('cancelled');
       return;
     }
 
@@ -319,6 +378,7 @@ export class Game extends DurableObject {
       g.gen++;
       g.creatorColor = msg.color;
       g.moves = r.moves;
+      g.ask = null;
       this.st = r.st;
       await this.save();
       for (const s of this.seated()) this.send(s, this.syncFor(s));
