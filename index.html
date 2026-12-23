@@ -237,7 +237,8 @@
           <button id="net-copy">Copy link</button>
         </div>
         <p id="net-status" class="net-status"></p>
-        <div class="row"><button id="net-leave">Leave online game</button></div>
+        <div class="row"><button id="net-retry" hidden>Try again</button><button id="net-leave">Leave online game</button></div>
+        <p id="net-note" class="hint"></p>
       </div>
 
       <div class="card">
@@ -252,7 +253,6 @@
   </main>
 
 
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="engine.js"></script>
   <script src="ai.js"></script>
   <script src="notation.js"></script>

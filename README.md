@@ -18,12 +18,13 @@ install is needed. Online play needs an internet connection.
 2. Copy the link in the "Online game" card and send it to your friend.
 3. When they open it, both pages say "Connected" and you play. Your friend gets the other side.
 
-The two browsers talk to each other directly (WebRTC through [PeerJS](https://peerjs.com/); its free
-public server only introduces them). Each die roll is made by the browser of the player who
-captures, and is sent along with the move. If either of you reloads the page, the game carries
-on: the host's browser keeps the game. Only the host can start a new
-game or "Play on"; the guest then gets the other side of it. On some strict networks
-(some office or university Wi-Fi) the browsers cannot reach each other; try another network.
+The game is kept on a small game server (in `server/`, on Cloudflare's free plan; see
+[server/OPERATING.md](server/OPERATING.md)). The server checks every move, rolls the dice, and
+passes each move to both players; only the two players can play in a game. If either of you reloads
+the page or loses the connection for a while, the game carries on, and you may move while your friend is
+away. Only the player who started the online game can start a new game in it (with the same link)
+or "Play on"; the other player then gets the other side. A game is deleted 2 days after its last
+move. Online play needs the page opened from the web, not from a file.
 
 - The tutorial opens with the page ("Skip tutorial" leaves it; the Tutorial button under the title, or "Start the tutorial"
   in the New game box, brings it back). It teaches the basics in eight short lessons on the real board, one sentence at a time in a see-through box laid over
@@ -52,7 +53,7 @@ game or "Play on"; the guest then gets the other side of it. On some strict netw
 - A bar under the board replays the game, during play or after it: step with the buttons or the
   arrow keys, or click a turn in the log. "Play on" carries on from the position shown and
   drops the later moves, so stepping back and pressing it takes moves back, as far as the
-  starting position (online, only the host can do this).
+  starting position (online, only the player who started the online game can do this).
 - "Computer strength", in "New game…", sets how long the computer thinks for the game it starts
   (Easy ≈ 0.15 s, Normal ≈ 1 s, Strong ≈ 2.5 s).
 
@@ -64,7 +65,8 @@ game or "Play on"; the guest then gets the other side of it. On some strict netw
 | `notation.js` | Reading and writing move lists (openings, copied games, pasted logs) |
 | `ai.js` | The computer: expectimax search (averages over die rolls), iterative deepening |
 | `ui.js`, `index.html`, `style.css` | The board interface |
-| `net.js` | The link between two browsers for online play |
+| `net.js` | The link to the game server for online play |
+| `server/` | The game server for online play, with its tests and operating guide (OPERATING.md) |
 | `tutorial.js` | The interactive tutorial: eight lessons on set positions, with fixed die rolls and scripted replies |
 | `tutorial-check.js` | Plays every lesson through the engine (`node tutorial-check.js`); run it after changing a lesson |
 

@@ -1,0 +1,32 @@
+// Cloudflare configuration for the Remorse Chess game server. See OPERATING.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "remorse-chess",
+  "main": "src/index.js",
+  // Pinned: Cloudflare keeps the runtime's behaviour as of this date until it is changed here.
+  "compatibility_date": "2026-12-01",
+
+  // No request logs or traces are kept at Cloudflare. To watch the server live, run `npx wrangler tail`.
+  "observability": { "enabled": false },
+  // The *.workers.dev address only; no preview addresses for old versions.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "GAME", "class_name": "Game" },
+      { "name": "LIMITS", "class_name": "Limits" }
+    ]
+  },
+  // The free plan allows only SQLite-backed Durable Objects.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Game", "Limits"] }
+  ],
+
+  "vars": {
+    // Pages allowed to use the server (comma-separated). Local testing adds localhost in .dev.vars.
+    "ALLOWED_ORIGINS": "https://c-siu.github.io",
+    // At most this many new online games a day (UTC), for the whole site.
+    "NEW_GAMES_PER_DAY": "50"
+  }
+}

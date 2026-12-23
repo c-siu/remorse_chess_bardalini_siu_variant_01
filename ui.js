@@ -33,7 +33,7 @@
 
   // May this browser move for this colour now?
   const mayMove = (c) => mode === 'local' || (c === human && (mode === 'tutorial' ? !!tut && tut.ready()
-    : mode !== 'online' || window.RemorseNet.connected()));
+    : mode !== 'online' || Online.canMove()));
   // The moves the player may make now: all legal moves, or in the tutorial those the lesson asks for.
   const playable = () => (tut ? E.legalMoves(st).filter((m) => tut.allow(m, st)) : E.legalMoves(st));
 
@@ -62,7 +62,6 @@
     if (mode === 'local') flipped = st.turn === 'b';
     render();
     maybeComputer();
-    if (mode === 'online' && !opts.remote) Online.gameChanged();
   }
 
   // The position on the board: the live one, or the one being replayed.
@@ -120,7 +119,7 @@
     renderCounts(S);
     renderLog();
     renderReplay();
-    $('rp-playon').hidden = mode === 'tutorial' || (mode === 'online' && window.RemorseNet.role() !== 'host');
+    $('rp-playon').hidden = mode === 'tutorial' || (mode === 'online' && !Online.isCreator());
     $('rp-playon').disabled = view < 0;
     $('copy-moves').disabled = !timeline.length;
   }
@@ -264,7 +263,7 @@
         sub = `${side}'s ${E.STATE_NAMES[p.state]} ${E.PIECE_NAMES[p.type]} on ${E.sqName(st.extra.sq)} must move again` +
           (st.extra.kind === 'bloodlust' ? ', by capturing.' : '.');
       } else if (E.inCheck(st, st.turn)) sub = 'Check.';
-      if (mode === 'online' && !window.RemorseNet.connected()) sub = (sub ? sub + ' ' : '') + 'Not connected to your friend yet.';
+      if (mode === 'online' && !window.RemorseNet.connected()) sub = (sub ? sub + ' ' : '') + 'Not connected to the game server.';
     }
     $('status').textContent = main;
     $('substatus').textContent = sub;
@@ -336,16 +335,17 @@
   }
   const replayPos = () => (view < 0 ? timeline.length : view);
   // Carry on from the replayed position (the later moves are dropped), same opponent, same side.
+  // Online, the server starts the shortened game, and both browsers get it from there.
   function playOn() {
     if (view < 0) return;
-    rewind(replayPos(), mode === 'online');
+    if (mode === 'online') Online.restart(human, timeline.slice(0, replayPos()));
+    else rewind(replayPos());
   }
   // Rebuild the game from its first k moves, keeping the board orientation.
-  // tell: online host, so the guest gets the shortened game.
-  function rewind(k, tell) {
+  function rewind(k) {
     const keep = flipped;
     if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
-    newGame({ mode, color: human, steps: timeline.slice(0, k), remote: !tell });
+    newGame({ mode, color: human, steps: timeline.slice(0, k) });
     if (mode !== 'local') flipped = keep; // both sides here: the side to move sits at the bottom
     render();
   }
@@ -401,14 +401,15 @@
     timeline.push({ before, move: m, roll, after: st });
   }
 
-  // remote: the move came from the other browser (online), so it is not sent back.
+  // Online, a move made here goes to the server, and is played when the server sends it back
+  // (with its die roll, if it needs one). remote: the move came from the server.
   function play(m, opts, remote) {
+    if (mode === 'online' && !remote) { Online.sendMove(m); selected = -1; render(); return; }
     if (tut && !(opts && opts.roll) && E.needsRoll(st, m)) opts = Object.assign({}, opts, { roll: tut.roll(m, st) });
     if (m.from === infoSq) infoSq = m.to;
     record(st, m, opts);
     // Both sides on this computer: turn the board at each new turn (an extra move is the same turn).
     if (mode === 'local') flipped = st.turn === 'b';
-    if (mode === 'online' && !remote) Online.sendMove(timeline.length - 1);
     selected = st.extra && mayMove(st.turn) ? st.extra.sq : -1;
     if (selected >= 0) infoSq = selected;
     render();
@@ -495,10 +496,9 @@
       if (r.error) return fail(`Opening not used: ${r.error}`);
       steps = r.steps;
     }
-    if (opponent === 'online' && !window.RemorseNet.available()) return fail('Online play needs an internet connection (the connection library did not load). Reload the page and try again.');
     strength = $('strength').value;
-    if (opponent === 'online') Online.startHosting();
-    else if (mode === 'online') Online.leave();
+    if (opponent === 'online') { Online.start(color, steps, fail); return; }
+    if (mode === 'online') Online.leave();
     newGame({ mode: opponent, color, steps });
   };
   $('copy-moves').onclick = () => {
@@ -549,33 +549,26 @@
   };
 
   // ---------- online play ----------
-  // Messages between the two browsers:
-  //   {t: 'sync', game, guest, moves}  host -> guest: the whole game (on connecting and on a new game)
-  //   {t: 'move', game, n, from, to, promo, roll}  either way: move number n (0-based) was just played
-  //   {t: 'resync'}  guest -> host: please send the whole game again
-  // game is an id for the current game, so a move from a game that has been replaced is ignored.
-  // The host's browser keeps the game in localStorage, so a reload carries on with it.
+  // The game lives on the game server (net.js, server/). Both browsers send their moves there; the
+  // server checks them, rolls the dice, and sends each move to both, so a move is played here only
+  // when it comes back. The player who started the online game (the creator) may start a new game
+  // in it, or "Play on"; the other player then gets the other side. The link is #game=<id>; this
+  // browser's seat in the game is kept in localStorage (net.js), so a reload carries on.
   const Online = (() => {
     const NET = window.RemorseNet;
-    const STORE = 'remorse-online-host';
-    let gameId = null;
-    const linkFor = (id) => location.href.split('#')[0] + '#join=' + id;
-    const packMove = (t) => ({ from: t.move.from, to: t.move.to, promo: t.move.promo || null, roll: t.roll || null });
-    const store = (data) => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage off */ } };
-    const stored = () => { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } };
+    let gen = 0;           // the game's number within this link (a new game or "Play on" adds one)
+    let creator = false, paired = false, peers = { w: false, b: false };
+    let pending = false;   // a move of ours is on its way to the server
+    let notice = '';       // a one-off message from the server (shown until the next change)
+    const linkFor = (id) => location.href.split('#')[0] + '#game=' + id;
+    const pack = (t) => ({ from: t.move.from, to: t.move.to, promo: t.move.promo || null, roll: t.roll || null });
 
-    function setStatus(text, ok) {
-      $('net-status').textContent = text;
-      $('net-status').classList.toggle('ok', !!ok);
-      render();
-    }
-
-    // Replay a packed move list from the start; null if a move does not fit.
+    // Replay a list of moves from the start; null if a move does not fit.
     function unpack(moves) {
       let s = E.newGame({ variant: VARIANT });
       const steps = [];
       for (const pm of moves) {
-        const m = E.legalMoves(s).find((x) => x.from === pm.from && x.to === pm.to && (x.promo || null) === pm.promo);
+        const m = E.legalMoves(s).find((x) => x.from === pm.from && x.to === pm.to && (x.promo || null) === (pm.promo || null));
         if (!m || (E.needsRoll(s, m) && !pm.roll)) return null;
         steps.push({ before: s, move: m, roll: pm.roll });
         s = E.applyMove(s, m, pm.roll ? { roll: pm.roll } : {});
@@ -583,96 +576,160 @@
       return steps;
     }
 
-    function syncMsg() {
-      return { t: 'sync', game: gameId, guest: E.other(human), moves: timeline.map(packMove) };
-    }
-    function save() {
-      if (NET.role() === 'host') store({ id: hostIdNow, color: human, game: gameId, moves: timeline.map(packMove) });
-    }
+    const STATE_TEXT = {
+      connecting: 'Connecting to the game server…',
+      reconnecting: 'Connection lost. Reconnecting…',
+      unreachable: 'Cannot reach the game server. Still trying; check your internet connection.',
+      gone: 'This game no longer exists. Online games are deleted 2 days after their last move.',
+      full: 'Two players are already in this game, so this browser cannot join it.',
+      version: 'The site has been updated since this page was opened. Reload the page to carry on.',
+      replaced: 'This game is open in another tab or window.',
+      nofile: 'Online play needs the page opened from the web, not from a file on this computer.',
+    };
+    const RETRY = { reconnecting: 'Try again', unreachable: 'Try again', replaced: 'Play here', version: 'Reload' };
 
-    let hostIdNow = null;
-    function showLink(id, isHost) {
+    function show() {
+      if (!NET.gameId()) return;
+      const state = NET.state();
       $('online').hidden = false;
-      $('net-role').textContent = isHost ? 'Send this link to your friend. When they open it, you are connected.' : 'You joined a friend\'s game.';
-      $('net-link').value = isHost ? linkFor(id) : '';
-      $('net-link-row').hidden = !isHost;
+      $('net-role').textContent = creator
+        ? 'Send this link to your friend. The first person to open it plays the other side.'
+        : 'You are playing in a friend\'s online game.';
+      $('net-link-row').hidden = !creator;
+      $('net-link').value = linkFor(NET.gameId());
+      let text = STATE_TEXT[state] || '', ok = false;
+      if (state === 'open') {
+        if (!paired) text = creator ? 'Waiting for your friend to open the link…' : 'Waiting for your friend…';
+        else if (peers[E.other(human)]) { text = 'Connected: your friend is here.'; ok = true; } else text = 'Your friend is not connected at the moment. You can still move: they will see it when they come back.';
+      }
+      if (notice) text = notice + ' ' + text;
+      $('net-status').textContent = text;
+      $('net-status').classList.toggle('ok', ok);
+      $('net-retry').hidden = !RETRY[state];
+      $('net-retry').textContent = RETRY[state] || '';
+      $('net-note').textContent = 'Only the two of you can play in this game. It is kept on the game server and deleted 2 days after its last move. ' +
+        (creator ? 'You started it, so only you can start a new game in it ("New game…" with "A friend online") or use "Play on".'
+          : 'Your friend started it, so only they can start a new game in it or use "Play on".');
     }
 
     const handlers = {
-      status: setStatus,
-      id(id) { hostIdNow = id; window.history.replaceState(null, '', '#host=' + id); showLink(id, true); save(); },
-      connected() { if (NET.role() === 'host') NET.send(syncMsg()); render(); },
-      message(msg) {
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.t === 'resync' && NET.role() === 'host') NET.send(syncMsg());
-        else if (msg.t === 'sync' && NET.role() === 'guest') {
-          const steps = unpack(msg.moves || []);
-          if (!steps) { setStatus('The game sent by the host could not be replayed here.'); return; }
-          // Keep the board the way round the guest had it, unless this is a different game.
-          const keepFlip = gameId === msg.game ? flipped : null;
-          gameId = msg.game;
-          newGame({ mode: 'online', color: msg.guest, steps, remote: true });
-          if (keepFlip !== null) { flipped = keepFlip; render(); }
-        } else if (msg.t === 'move') {
-          if (msg.game !== gameId) return;
-          if (msg.n < timeline.length) return; // already have it
-          const m = msg.n === timeline.length && !st.result &&
-            E.legalMoves(st).find((x) => x.from === msg.from && x.to === msg.to && (x.promo || null) === msg.promo);
-          if (!m || (E.needsRoll(st, m) && !msg.roll)) {
-            if (NET.role() === 'guest') NET.send({ t: 'resync' });
-            else NET.send(syncMsg());
-            return;
-          }
-          if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
-          view = -1;
-          play(m, msg.roll ? { roll: msg.roll } : {}, true);
-          save();
-        }
+      state(s) {
+        if (s !== 'open') pending = false;
+        show();
+        render();
+      },
+      sync(msg) {
+        const steps = unpack(msg.moves || []);
+        if (!steps) { notice = 'The game sent by the server could not be replayed here. Reload the page.'; show(); return; }
+        // The same game again (after reconnecting): keep the board the way round it was.
+        const same = mode === 'online' && msg.g === gen && msg.you === human;
+        const keepFlip = flipped, keepView = same && timeline.length === steps.length ? view : -1;
+        gen = msg.g; creator = !!msg.creator; paired = !!msg.paired; peers = msg.peers || peers;
+        pending = false;
+        notice = '';
+        if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
+        newGame({ mode: 'online', color: msg.you, steps, remote: true });
+        if (same) { flipped = keepFlip; view = keepView; }
+        show();
+        render();
+      },
+      move(msg) {
+        if (msg.g !== gen || msg.n < timeline.length) return;
+        const m = msg.n === timeline.length && !st.result &&
+          E.legalMoves(st).find((x) => x.from === msg.from && x.to === msg.to && (x.promo || null) === (msg.promo || null));
+        if (!m || (E.needsRoll(st, m) && !msg.roll)) { NET.send({ t: 'sync' }); return; }
+        pending = false;
+        notice = '';
+        if (pendingPromo) { $('promo').hidden = true; pendingPromo = null; }
+        view = -1;
+        play(m, msg.roll ? { roll: msg.roll } : {}, true);
+        show();
+      },
+      presence(msg) {
+        peers = msg.peers || peers;
+        paired = !!msg.paired;
+        show();
+      },
+      error(msg) {
+        if (STATE_TEXT[msg.code]) return; // the connection closes; its state says why
+        notice = msg.text || 'The game server refused that.';
+        show();
       },
     };
 
+    function enter(id, color) {
+      window.history.replaceState(null, '', '#game=' + id);
+      gen = 0; creator = false; paired = false; peers = { w: false, b: false }; pending = false; notice = '';
+      newGame({ mode: 'online', color, remote: true });
+      NET.open(id, handlers);
+      show();
+    }
+
+    // When the daily allowance of new games resets (midnight UTC), in the player's own time.
+    function resetTime() {
+      const d = new Date();
+      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    const CREATE_ERROR = {
+      limit: () => `Online play has reached today's limit of new games. Try again after midnight UTC (${resetTime()} your time).`,
+      unreachable: () => 'Cannot reach the game server. Check your internet connection and try again.',
+      nofile: () => STATE_TEXT.nofile,
+      opening: () => 'The game server could not play these opening moves.',
+    };
+
     return {
-      startHosting() {
-        gameId = Math.random().toString(36).slice(2, 10);
-        if (NET.role() !== 'host') NET.host(null, handlers);
+      canMove: () => NET.connected() && !pending,
+      isCreator: () => creator,
+      // New game… with "A friend online": in the creator's online game, a new game there (same
+      // link, same friend); otherwise a new online game with its own link.
+      async start(color, steps, fail) {
+        const moves = steps.map((t) => ({ from: t.move.from, to: t.move.to, promo: t.move.promo || null, roll: t.roll || null }));
+        if (mode === 'online' && creator && NET.gameId()) {
+          if (!NET.send({ t: 'new', color, moves })) fail('Not connected to the game server. Wait until it connects, then press Start game again.');
+          return;
+        }
+        $('start').disabled = true;
+        try {
+          const id = await NET.create(color, moves);
+          enter(id, color);
+        } catch (e) {
+          fail((CREATE_ERROR[e.code] || (() => 'The game server did not start the game. Try again later.'))());
+        } finally { $('start').disabled = false; }
       },
-      // A new game (or play-on) on the host: tell the guest.
-      gameChanged() {
-        if (NET.role() !== 'host') return;
-        save();
-        NET.send(syncMsg());
+      // "Play on" (creator only): the game from these steps, as a new game in this link.
+      restart(color, steps) {
+        if (!creator) return;
+        if (!NET.send({ t: 'new', color, moves: steps.map(pack) })) { notice = 'Not connected to the game server.'; show(); }
       },
-      sendMove(k) {
-        NET.send(Object.assign({ t: 'move', game: gameId, n: k }, packMove(timeline[k])));
-        save();
+      sendMove(m) {
+        if (!NET.send({ t: 'move', g: gen, n: timeline.length, from: m.from, to: m.to, promo: m.promo || null })) return;
+        pending = true;
       },
+      retry() {
+        if (NET.state() === 'version') location.reload();
+        else NET.retry();
+      },
+      // Leave the online game. This browser keeps its seat: opening the link again carries on.
       leave() {
         NET.close();
-        try { localStorage.removeItem(STORE); } catch (e) { /* storage off */ }
+        creator = false;
+        pending = false;
         window.history.replaceState(null, '', location.pathname + location.search);
         $('online').hidden = true;
       },
-      // On page load: #host=id resumes hosting, #join=id joins.
+      // On page load: #game=id carries on with (or joins) that game.
       resume() {
-        const m = location.hash.match(/^#(host|join)=([\w-]+)$/);
-        if (!m || !NET.available()) return false;
-        if (m[1] === 'join') {
-          gameId = null;
-          showLink(m[2], false);
-          newGame({ mode: 'online', color: 'b', remote: true });
-          NET.join(m[2], handlers);
-          return true;
+        const m = location.hash.match(/^#game=([a-z0-9]{10})$/);
+        if (!m) {
+          if (/^#(host|join)=/.test(location.hash)) window.history.replaceState(null, '', location.pathname + location.search);
+          return false;
         }
-        const saved = stored();
-        if (!saved || saved.id !== m[2]) { window.history.replaceState(null, '', location.pathname + location.search); return false; }
-        gameId = saved.game;
-        hostIdNow = saved.id;
-        NET.host(saved.id, handlers);
-        newGame({ mode: 'online', color: saved.color, steps: unpack(saved.moves) || [], remote: true });
+        enter(m[1], 'w');
         return true;
       },
     };
   })();
+  $('net-retry').onclick = () => Online.retry();
   $('net-copy').onclick = () => {
     const text = $('net-link').value;
     const done = () => { $('net-copy').textContent = 'Copied'; setTimeout(() => { $('net-copy').textContent = 'Copy link'; }, 1500); };

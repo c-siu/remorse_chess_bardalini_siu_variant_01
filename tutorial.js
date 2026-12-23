@@ -1300,7 +1300,7 @@
     if (a && $('rules')) $('rules').open = true;
   });
   // The tutorial opens with the page, unless the page was opened to resume or join an online game.
-  if (!/^#(host|join)=/.test(location.hash)) start(0);
+  if (!/^#game=/.test(location.hash)) start(0);
   $('start').addEventListener('click', () => { clearTimers(); active = false; $('tutorial').hidden = true; $('board').style.marginBottom = ''; placeArrow(); placeTags(); });
   window.addEventListener('resize', () => { if (active) { boxRect = null; lessonBox = null; placeTags(); placeBox(); placeArrow(); } });
 })(typeof window !== 'undefined' ? window : globalThis);
