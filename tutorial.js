@@ -316,45 +316,52 @@
       ],
     },    {
       title: 'Bishops',
-      intro: 'Bishops are absolute pacifists: they never capture. Instead, a bishop next to an opposing piece ' +
-        'proselytizes it, wearing it down at the end of each of its side\'s turns.',
-      // Every piece stays on ranks 1 to 4, so that the box has the upper half of the board. Black's other
-      // knight is never next to your bishop, and never checks your king.
-      pieces: [K('g1', 'w'), P('B', 'c1', 'w'), P('Q', 'b1', 'w', { state: 'unaffected' }), K('h4', 'b'), P('N', 'a1', 'b', { state: 'unaffected' }),
-        P('N', 'd4', 'b', { state: 'unaffected' }), P('B', 'b3', 'b')],
+      intro: 'Bishops are absolute pacifists: they never capture. Instead, a bishop proselytizes every adjacent opposing piece, ' +
+        'unless a friendly bishop or the friendly king is also next to it. A proselytized piece is worn down at the end of each of its side\'s turns.',
+      // Every piece stays on ranks 1 to 4, so that the box has the upper half of the board. On e3 your
+      // bishop is next to three Black knights: d4 alone, e2 next to its bishop (d1), f4 next to its king
+      // (g4). Black's fourth knight makes the replies; it is never next to your bishop, and no knight
+      // ever checks your king on h1.
+      pieces: [K('h1', 'w'), P('B', 'c1', 'w'), P('Q', 'b1', 'w', { state: 'unaffected' }), K('g4', 'b'), P('N', 'a1', 'b', { state: 'unaffected' }),
+        P('N', 'd4', 'b', { state: 'unaffected' }), P('N', 'e2', 'b', { state: 'unaffected' }), P('N', 'f4', 'b', { state: 'unaffected' }),
+        P('B', 'd1', 'b')],
       steps: [
         {
-          task: 'Move your bishop next to the Black knight on d4 (c1–e3).',
+          task: 'Move your bishop to e3 (c1–e3), next to three Black knights: one alone, one next to its bishop, and one next to its king.',
           allow: [{ from: 'c1', to: 'e3' }],
           reply: [{ from: 'a1', to: 'c2' }],
           replyOn: 'Black replied',
-          after: 'Proselytizing takes effect at the end of Black\'s turn, if the knight is still next to your bishop. ' +
-            'Black replied with its other knight, so at the end of its turn the knight on d4 became remorseful.',
+          after: 'Proselytizing takes effect at the end of Black\'s turn. ' +
+            'Black replied with its fourth knight. At the end of its turn, the lone knight on d4 became remorseful. ' +
+            'The knight on e2, next to its bishop, and the knight on f4, next to its king, were spared.',
         },
         {
-          task: 'Bishops never capture. Try to capture the knight with your bishop.', try: { from: 'e3', to: 'd4' },
+          task: 'Bishops never capture. Try to capture the knight on d4 with your bishop.', try: { from: 'e3', to: 'd4' },
           after: 'Not allowed.',
         },
         {
-          task: 'Proselytizing goes on while the knight stays next to your bishop. Move your king to any square, and watch the knight.',
-          allow: [{ from: 'g1' }], demo: { from: 'g1', to: 'h1' },
+          task: 'Proselytizing goes on while the knight on d4 stays next to your bishop, alone. Move your king to any square, and watch the knights.',
+          allow: [{ from: 'h1' }], demo: { from: 'h1', to: 'h2' },
           reply: [{ from: 'c2', to: 'a3' }],
           replyOn: 'Black\'s next turn',
-          after: 'Black\'s next turn ended with the knight still next to your bishop: it is devastated.',
+          after: 'Black\'s next turn ended with the knight on d4 still next to your bishop: it is devastated.',
         },
         {
-          task: 'Move your king again, and watch the knight.',
-          allow: [{ piece: 'K' }], demo: { from: 'h1', to: 'g1' },
+          task: 'Move your king again, and watch the knights.',
+          allow: [{ piece: 'K' }], demo: { from: 'h2', to: 'h1' },
           reply: [{ from: 'a3', to: 'c4' }],
           replyOn: 'At the end',
-          after: 'At the end of Black\'s following turn, the knight converted: it has joined your side.',
+          after: 'At the end of Black\'s following turn, the knight on d4 converted: it has joined your side. ' +
+            'The knights on e2 and f4 are still unharmed, as long as their bishop and their king stay next to them.',
         },
         {
           task: 'Capturing a bishop is sacrilege: the capturer becomes a pacifist, whatever its temperament, and is ' +
-            'devastated at once. Capture the Black bishop on b3 with your stoic queen.',
-          allow: [{ from: 'b1', to: 'b3' }],
+            'devastated at once. Capture the Black bishop on d1 with your stoic queen.',
+          allow: [{ from: 'b1', to: 'd1' }],
           reply: [{ from: 'c4', to: 'b2' }],
-          after: 'Your stoic queen is now a pacifist, and devastated.',
+          replyOn: 'With its bishop gone',
+          after: 'Your stoic queen is now a pacifist, and devastated. ' +
+            'With its bishop gone, the knight on e2 was proselytized at the end of Black\'s turn: it is remorseful.',
         },
       ],
     },
