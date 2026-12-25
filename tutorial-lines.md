@@ -201,30 +201,29 @@ On the board: “Berserk: an extra move after each capture”, “Bloodlust: mov
 ## Lesson 5: Bishops
 
 1. Bishops are absolute pacifists: they never capture.
-2. Instead, a bishop proselytizes every adjacent opposing piece, unless a friendly bishop or the friendly king is also next to it.
+2. Instead, a bishop proselytizes every adjacent opposing piece, unless an opposing bishop or king is also next to it.
 3. A proselytized piece is worn down at the end of each of its side's turns.
-4. A proselytized piece is worn down at the end of each of its side's turns.<br>**Task:** Move your bishop to e3 (c1–e3), next to three Black knights: one alone, one next to its bishop, and one next to its king. _(c1–e3)_
+4. A proselytized piece is worn down at the end of each of its side's turns.<br>**Task:** Move your bishop to e3 (c1–e3), next to three Black pieces: a lone rook, a pawn next to its bishop, and a pawn next to its king. _(c1–e3)_
 5. Proselytizing takes effect at the end of Black's turn.
-6. Black replied with its fourth knight.
-   - *Black: a1–c2*
-7. At the end of its turn, the lone knight on d4 became remorseful.
-8. The knight on e2, next to its bishop, and the knight on f4, next to its king, were spared.
+6. Black replied with its knight.
+   - *Black: a1–b3*
+7. At the end of its turn, the lone rook became remorseful.
+8. The two pawns, next to their bishop and their king, were spared.
 9. Bishops never capture.
-10. Bishops never capture.<br>**Task:** Try to capture the knight on d4 with your bishop. _(try e3–d4)_
+10. Bishops never capture.<br>**Task:** Try to capture the rook with your bishop. _(try e3–d4)_
 11. Not allowed.
-12. Proselytizing goes on while the knight on d4 stays next to your bishop, alone.
-13. Proselytizing goes on while the knight on d4 stays next to your bishop, alone.<br>**Task:** Move your king to any square, and watch the knights. _(any move from h1)_
-14. Black's next turn ended with the knight on d4 still next to your bishop: it is devastated.
-   - *Black: c2–a3*
-15. Black's next turn ended with the knight on d4 still next to your bishop: it is devastated.<br>**Task:** Move your king again, and watch the knights. _(any king move)_
-16. At the end of Black's following turn, the knight on d4 converted: it has joined your side.
-   - *Black: a3–c4*
-17. The knights on e2 and f4 are still unharmed, as long as their bishop and their king stay next to them.
+12. Proselytizing goes on while the rook stays next to your bishop, alone.
+13. Proselytizing goes on while the rook stays next to your bishop, alone.<br>**Task:** Move your king to any square, and watch the rook. _(any move from h1)_
+14. Black's next turn ended with the rook still next to your bishop: it is devastated.
+   - *Black: b3–a1*
+15. Black's next turn ended with the rook still next to your bishop: it is devastated.<br>**Task:** Move your king again, and watch the rook. _(any king move)_
+16. At the end of Black's following turn, the rook converted: it has joined your side.
+   - *Black: a1–b3*
+17. The two pawns are still unharmed, as long as their bishop and their king stay next to them.
 18. Capturing a bishop is sacrilege: the capturer becomes a pacifist, whatever its temperament, and is devastated at once.
-19. Capturing a bishop is sacrilege: the capturer becomes a pacifist, whatever its temperament, and is devastated at once.<br>**Task:** Capture the Black bishop on d1 with your stoic queen. _(b1–d1)_
+19. Capturing a bishop is sacrilege: the capturer becomes a pacifist, whatever its temperament, and is devastated at once.<br>**Task:** Capture the bishop on a4 with your stoic queen. _(a2–a4)_
 20. Your stoic queen is now a pacifist, and devastated.
-21. With its bishop gone, the knight on e2 was proselytized at the end of Black's turn: it is remorseful.
-   - *Black: c4–b2*
+   - *Black: b3–a1* (on the next line)
 
 ## Lesson 6: Exceptions · blameless captures
 
